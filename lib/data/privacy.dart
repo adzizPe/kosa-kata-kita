@@ -3,7 +3,7 @@ const privacyMail = 'azuriumstudio@gmail.com';
 const privacySections = <(String, String)>[
   (
     'Siapa yang mengelola K3?',
-    'Azurium Digital Studio mengembangkan Kosa Kata Kita (K3), game Android com.games.k3 untuk pemain berusia 18 tahun ke atas. Kebijakan ini berlaku untuk versi uji 8.0.3. Permainan utama bisa dimainkan tanpa membuat akun.',
+    'Azurium Digital Studio mengembangkan Kosa Kata Kita (K3), game Android com.games.k3 untuk pemain berusia 18 tahun ke atas. Kebijakan ini berlaku untuk versi uji 8.0.4. Permainan utama bisa dimainkan tanpa membuat akun.',
   ),
   (
     'Data permainan di HP',
@@ -23,11 +23,11 @@ const privacySections = <(String, String)>[
   ),
   (
     'Google Play dan pembelian',
-    'Google Play menangani distribusi aplikasi. Saat K3 dibuka atau aktif, aplikasi memeriksa ketersediaan pembaruan melalui Google Play. Pemeriksaan ini tidak mengirim progres ke studio. Pembelian uang nyata belum dibuka dalam versi uji ini. Studio tidak meminta nomor kartu, PIN atau sandi pembayaran. Jika layanan akun atau pembelian diaktifkan, kebijakan ini akan diperbarui sebelum layanan tersebut digunakan.',
+    'Google Play menangani distribusi aplikasi. Saat K3 dibuka atau aktif, aplikasi memeriksa ketersediaan pembaruan melalui Google Play. Pemeriksaan ini tidak mengirim progres ke studio. Login Google bersifat opsional. Server K3 memverifikasi identitas dan email melalui Google serta menyimpan identitas akun, sesi, profil, inventori dan progres untuk sinkronisasi. Google Play menangani pembayaran. Server memproses token transaksi, produk, pengenal akun tersamarkan, status dan masa berlaku untuk verifikasi dan pemulihan. Untuk iklan berhadiah akun, Google menerima ID pengguna acak dan kode permintaan untuk verifikasi. Komunikasi menggunakan HTTPS. Studio tidak meminta PIN atau nomor kartu.',
   ),
   (
     'Penyimpanan dan penghapusan',
-    'Data lokal bertahan sampai Anda menghapus data aplikasi atau mencopot pemasangan. Kedua tindakan ini menghapus progres lokal dan tidak dapat dibatalkan. Data layanan Google mengikuti kebijakan retensi dan kontrol akun Google. Studio tidak menjual profil permainan lokal.',
+    'Hapus akun online melalui Profil, Akun, Hapus akun K3 atau ajukan melalui https://k3.azuriumstore.web.id/delete-account. Profil dan progres server disimpan hingga penghapusan. Bukti transaksi terbatas dapat dipertahankan untuk mencegah penggunaan ganda dan memenuhi kewajiban hukum. Hapus akun tidak membatalkan langganan Play. Data lokal bertahan sampai Anda menghapus data aplikasi atau mencopot pemasangan. Kedua tindakan ini menghapus progres lokal dan tidak dapat dibatalkan. Data layanan Google mengikuti kebijakan retensi dan kontrol akun Google. Studio tidak menjual profil permainan lokal.',
   ),
   (
     'Hubungi studio',

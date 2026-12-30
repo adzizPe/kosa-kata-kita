@@ -1,0 +1,26 @@
+param([switch]$Check)
+$ErrorActionPreference='Stop'
+Set-Location (Split-Path $PSScriptRoot)
+$root=(Get-Location).Path
+$target='ubuntu@129.226.88.24'
+$folder='k3-stage-'+[guid]::NewGuid().ToString('N')
+$archive=Join-Path $root '.work/k3-server.tar.gz'
+New-Item -ItemType Directory -Force .work | Out-Null
+node --test backend/server.test.mjs
+if($LASTEXITCODE){throw 'Tes lokal gagal.'}
+tar -czf $archive -C "$root/backend" install.sh server.mjs -C "$root/play-store" kebijakan-privasi.html -C "$root/assets/data" levels.json content_version.json
+if($LASTEXITCODE){throw 'Gagal membuat paket.'}
+$files=tar -tzf $archive
+if(($files -join ',') -ne 'install.sh,server.mjs,kebijakan-privasi.html,levels.json,content_version.json'){throw 'Isi paket tidak sesuai'}
+$hash=(Get-FileHash $archive).Hash.ToLowerInvariant()
+Write-Host "Paket K3 siap. SHA256 $hash"
+if($Check){exit 0}
+Write-Host "Tujuan $target. Masukkan sandi hanya di prompt SSH dan sudo. Jangan kirim sandi ke chat."
+scp -o StrictHostKeyChecking=yes $archive "${target}:$folder.tar.gz"
+if($LASTEXITCODE){throw 'Unggah gagal. Gunakan terminal VPS sesuai backend/README.md.'}
+$remote="set -e; umask 077; mkdir $folder; cd $folder; echo '$hash  ../$folder.tar.gz' | sha256sum -c -; tar -xzf ../$folder.tar.gz; sudo bash ./install.sh"
+ssh -t -o StrictHostKeyChecking=yes $target $remote
+if($LASTEXITCODE){throw 'Periksa keluaran pemasang di terminal.'}
+$result=Invoke-RestMethod -Uri 'https://k3.azuriumstore.web.id/health' -TimeoutSec 12
+if($result.service -ne 'k3' -or $result.status -ne 'ok' -or $result.levels -ne 500){throw 'Respons HTTPS belum cocok.'}
+Write-Host 'K3 online. Login dan pembayaran belum aktif.'

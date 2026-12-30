@@ -54,3 +54,4 @@ key.properties
 .env*
 *.private.json
 
+backend/node_modules/

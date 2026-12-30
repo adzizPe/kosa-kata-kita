@@ -547,6 +547,43 @@ extension _Panels on _UniverseState {
             }),
             child: const Text('Keluar akun'),
           ),
+          TextButton(
+            child: const Text('Hapus akun K3'),
+            onPressed: () async {
+              final yes = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Hapus akun K3?'),
+                  content: const Text(
+                    'Progres online, inventori dan saldo akan dihapus permanen. Progres tamu tetap ada. Batalkan langganan di Google Play terlebih dahulu.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Batal'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Hapus permanen'),
+                    ),
+                  ],
+                ),
+              );
+              if (yes != true || !mounted) return;
+              await guard(() async {
+                final key = game.sync!.key;
+                final seen = albumKey;
+                await game.account!.request('delete', {'confirm': true});
+                billing.close();
+                await game.logout();
+                await game.store.erase(key);
+                await game.store.erase(seen);
+                _seenCards.remove(seen);
+                await game.visit();
+                move('menu');
+              });
+            },
+          ),
         ],
         TextButton(
           onPressed: () => showDialog<void>(
@@ -588,7 +625,7 @@ extension _Panels on _UniverseState {
           onPressed: () => showLicensePage(
             context: context,
             applicationName: 'Kosa Kata Kita (K3)',
-            applicationVersion: '8.0.3',
+            applicationVersion: '8.0.4',
           ),
           child: const Text('Lisensi perangkat lunak'),
         ),

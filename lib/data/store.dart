@@ -43,6 +43,17 @@ class Store {
     return b == null || a.$1 > b.$1 ? a : b;
   }
 
+  Future<void> erase(String id) async {
+    for (final suffix in ['.0', '.1']) {
+      final slot = '$id$suffix';
+      _memory.remove(slot);
+      if (directory != null) {
+        final file = _file(slot);
+        if (await file.exists()) await file.delete();
+      }
+    }
+  }
+
   Json? read(String id) => _latest(id)?.$2;
   Future<void> write(String id, Json data) async {
     final seq = (_latest(id)?.$1 ?? 0) + 1;

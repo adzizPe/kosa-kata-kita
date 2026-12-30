@@ -1,0 +1,3 @@
+<id-ID>
+Uji login Google dan sinkronisasi progres setelah keluar lalu masuk kembali. Periksa hadiah iklan untuk Diamond, Bantuan, dan Roket. Coba pembelian Koin K, bebas iklan 48 jam, dan Mahkota mingguan hanya dengan metode pembayaran pengujian Google Play. Jika metode uji tidak muncul, batalkan pembelian. Pastikan mode tamu tetap bisa dimainkan tanpa internet.
+</id-ID>
