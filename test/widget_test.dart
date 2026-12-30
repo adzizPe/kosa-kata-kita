@@ -42,6 +42,19 @@ Future<void> trace(
 }
 
 const capture = bool.fromEnvironment('CAPTURE');
+
+class _PlayTest extends PlayUpdates {
+  bool? result;
+  int launches = 0;
+  @override
+  Future<bool?> available() async => result;
+  @override
+  Future<bool> open() async {
+    launches++;
+    return false;
+  }
+}
+
 final boundary = GlobalKey();
 Future<void> shot(WidgetTester t, String id) async {
   final buttons = find.byWidgetPredicate(
@@ -143,6 +156,55 @@ void main() {
       await icons.load();
     }
   });
+  testWidgets(
+    'Pembaruan wajib mengikuti ketersediaan Play dan tidak bisa ditutup',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(390, 844);
+      addTearDown(t.view.reset);
+      final play = _PlayTest();
+      final game = Game(levels, Store(null));
+      await t.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData.dark(useMaterial3: true),
+            home: Universe(game, false, updates: play),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(button('Mulai'), findsOneWidget);
+      play.result = true;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(button('Mulai'), findsNothing);
+      expect(find.text('Pembaruan wajib'), findsOneWidget);
+      await shot(t, 'update-wajib');
+      await t.binding.handlePopRoute();
+      await t.tapAt(const Offset(5, 10));
+      await t.pumpAndSettle();
+      expect(button('Perbarui sekarang'), findsOneWidget);
+      play.result = null;
+      t.view.physicalSize = const Size(320, 480);
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpAndSettle();
+      await touch(t, 'Perbarui sekarang');
+      expect(play.launches, 1);
+      expect(find.textContaining('belum bisa dibuka'), findsOneWidget);
+      expect(button('Mulai'), findsNothing);
+      play.result = false;
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(button('Mulai'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('Album menampilkan 50 kartu pos', (t) async {
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(1200, 2040);

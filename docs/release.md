@@ -1,8 +1,12 @@
 # Distribusi dan verifikasi Android
 
+## Pembaruan wajib
+
+[Instruksi penggunaan Play Console](../play-store/PEMBARUAN.md) · [Pratinjau Flutter](konsep/update-wajib.png)
+
 ## Status pembaruan 500 level
 
-AAB pengujian 8.0.2 (2) untuk com.games.k3 telah dibuat dan ditandatangani. [Paket Play](../play-store/MULAI-DI-SINI.md). Belum diunggah. Tidak membuat APK baru. Gunakan [pratinjau Windows](../Preview-K3.cmd) untuk memeriksa permainan lokal.
+AAB pengujian 8.0.3 (3) untuk com.games.k3 telah dibuat dan ditandatangani. [Paket Play](../play-store/MULAI-DI-SINI.md). Belum diunggah. Tidak membuat APK baru. Gunakan [pratinjau Windows](../Preview-K3.cmd) untuk memeriksa permainan lokal.
 
 Kunci unggah pertama disimpan di android/k3-upload.jks dengan konfigurasi android/key.properties. Keduanya privat dan diabaikan Git. Cadangkan secara terenkripsi di luar repositori sebelum memindahkan atau menghapus proyek. Hanya sertifikat publik disertakan di folder rilis. Gunakan kunci yang sama untuk pembaruan berikutnya. Jangan mengganti package setelah penerbitan.
 

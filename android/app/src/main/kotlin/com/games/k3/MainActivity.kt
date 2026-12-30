@@ -6,12 +6,29 @@ import io.flutter.plugin.common.MethodChannel
 import android.os.Build
 import android.content.pm.PackageManager
 import android.Manifest
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "k3/updates")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "available" -> AppUpdateManagerFactory.create(applicationContext)
+                        .appUpdateInfo.addOnSuccessListener { info ->
+                            result.success(when (info.updateAvailability()) {
+                                UpdateAvailability.UPDATE_AVAILABLE,
+                                UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> true
+                                UpdateAvailability.UPDATE_NOT_AVAILABLE -> false
+                                else -> null
+                            })
+                        }.addOnFailureListener { result.success(null) }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "k3/device")
             .setMethodCallHandler { call, result ->
                 if (call.method == "lightMode") {

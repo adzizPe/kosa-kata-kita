@@ -1,8 +1,10 @@
 # Kosa Kata Kita (K3) · Paket uji Android
 
-Azurium Digital Studio · com.games.k3 · 8.0.2 (2) · Indonesia · 18+
+Azurium Digital Studio · com.games.k3 · 8.0.3 (3) · Indonesia · 18+
 
-Paket lokal ini belum diterbitkan. Instalasi QA lama dengan ID com.games.kosakatakita tetap terpisah. Gunakan aplikasi Play Console khusus com.games.k3. Jika nama paket pernah terdaftar, periksa pemilik, sertifikat unggah dan kode versi tertinggi sebelum melanjutkan.
+Gunakan K3-8.0.3-3.aab. Paket lokal ini belum diterbitkan. Instalasi QA lama dengan ID com.games.kosakatakita tetap terpisah. Gunakan aplikasi Play Console khusus com.games.k3. Jika nama paket pernah terdaftar, periksa pemilik, sertifikat unggah dan kode versi tertinggi sebelum melanjutkan.
+
+[Panduan pembaruan wajib dan langkah untuk pengguna 8.0.2](PEMBARUAN.md)
 
 ## Listing utama
 
@@ -15,13 +17,13 @@ Paket lokal ini belum diterbitkan. Instalasi QA lama dengan ID com.games.kosakat
 ## Jalur internal
 
 1. Buka Pengujian internal, pilih atau buat daftar penguji dan alamat masukan studio. Siapkan Play App Signing. Unggah AAB di folder rilis sebagai rilis baru. Jangan unggah ZIP, kunci privat atau file sandi.
-2. Gunakan nama rilis K3 8.0.2 (2) Internal dan isi rilis/internal.txt. Periksa hasil validasi Play, lalu luncurkan ke penguji internal. Bagikan tautan keikutsertaan pada daftar tersebut.
+2. Gunakan nama rilis K3 8.0.3 (3) Internal dan isi rilis/internal.txt. Periksa hasil validasi Play, lalu luncurkan ke penguji internal. Bagikan tautan keikutsertaan pada daftar tersebut.
 3. Uji pemasangan baru dari Play, pembukaan pertama tanpa jaringan, lanjutkan permainan setelah paksa tutup, layar kecil, mode terang dan gelap, teks besar, rotasi yang terkunci, audio sesudah iklan dan konsumsi memori. Bandingkan waktu buka dingin dan waktu seret ke respons di HP lama dan baru.
 4. Selesaikan Level 10, periksa album dan kunci Level 11. Uji pengingat dengan izin diberikan serta ditolak, klaim sebelum jadwal dan pergantian hari WIB. Pastikan penolakan persetujuan iklan tidak menghambat permainan.
 
 ## Jalur tertutup
 
-Setelah hasil internal diterima, buat jalur tertutup, pilih wilayah dan kelompok penguji. Promosikan rilis internal yang sama atau pilih kode versi 2 dari koleksi artefak. Pakai nama K3 8.0.2 (2) Tertutup dan rilis/tertutup.txt. Selesaikan deklarasi, tinjau, kirim untuk pemeriksaan dan bagikan tautan ikut tes ketika tersedia. Gunakan kelompok terpisah atau minta peserta keluar dari pengujian internal dahulu. Ikuti persyaratan yang ditampilkan untuk akun studio. [Panduan jalur pengujian](https://support.google.com/googleplay/android-developer/answer/9845334).
+Setelah hasil internal diterima, buat jalur tertutup, pilih wilayah dan kelompok penguji. Promosikan rilis internal yang sama atau pilih kode versi 3 dari koleksi artefak. Pakai nama K3 8.0.3 (3) Tertutup dan rilis/tertutup.txt. Selesaikan deklarasi, tinjau, kirim untuk pemeriksaan dan bagikan tautan ikut tes ketika tersedia. Gunakan kelompok terpisah atau minta peserta keluar dari pengujian internal dahulu. Ikuti persyaratan yang ditampilkan untuk akun studio. [Panduan jalur pengujian](https://support.google.com/googleplay/android-developer/answer/9845334).
 
 ## Pembelian
 

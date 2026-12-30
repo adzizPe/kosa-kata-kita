@@ -588,7 +588,7 @@ extension _Panels on _UniverseState {
           onPressed: () => showLicensePage(
             context: context,
             applicationName: 'Kosa Kata Kita (K3)',
-            applicationVersion: '8.0.2',
+            applicationVersion: '8.0.3',
           ),
           child: const Text('Lisensi perangkat lunak'),
         ),

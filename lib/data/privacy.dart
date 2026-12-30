@@ -3,7 +3,7 @@ const privacyMail = 'azuriumstudio@gmail.com';
 const privacySections = <(String, String)>[
   (
     'Siapa yang mengelola K3?',
-    'Azurium Digital Studio mengembangkan Kosa Kata Kita (K3), game Android com.games.k3 untuk pemain berusia 18 tahun ke atas. Kebijakan ini berlaku untuk versi uji 8.0.2. Permainan utama bisa dimainkan tanpa membuat akun.',
+    'Azurium Digital Studio mengembangkan Kosa Kata Kita (K3), game Android com.games.k3 untuk pemain berusia 18 tahun ke atas. Kebijakan ini berlaku untuk versi uji 8.0.3. Permainan utama bisa dimainkan tanpa membuat akun.',
   ),
   (
     'Data permainan di HP',
@@ -23,7 +23,7 @@ const privacySections = <(String, String)>[
   ),
   (
     'Google Play dan pembelian',
-    'Google Play menangani distribusi aplikasi. Pembelian uang nyata belum dibuka dalam versi uji ini. Studio tidak meminta nomor kartu, PIN atau sandi pembayaran. Jika layanan akun atau pembelian diaktifkan, kebijakan ini akan diperbarui sebelum layanan tersebut digunakan.',
+    'Google Play menangani distribusi aplikasi. Saat K3 dibuka atau aktif, aplikasi memeriksa ketersediaan pembaruan melalui Google Play. Pemeriksaan ini tidak mengirim progres ke studio. Pembelian uang nyata belum dibuka dalam versi uji ini. Studio tidak meminta nomor kartu, PIN atau sandi pembayaran. Jika layanan akun atau pembelian diaktifkan, kebijakan ini akan diperbarui sebelum layanan tersebut digunakan.',
   ),
   (
     'Penyimpanan dan penghapusan',

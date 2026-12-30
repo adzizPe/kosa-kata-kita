@@ -9,6 +9,9 @@ val keys = Properties()
 val signingFile = rootProject.file("key.properties")
 if (signingFile.exists()) signingFile.inputStream().use { keys.load(it) }
 val adsApp = "ca-app-pub-8957974802215246~5410055292"
+dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
+}
 
 android {
     namespace = "com.games.k3"

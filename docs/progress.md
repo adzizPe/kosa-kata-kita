@@ -1,5 +1,12 @@
 # Kemajuan Kosa Kata Kita (K3)
 
+## Pembaruan wajib 8.0.3 (3)
+
+- [x] Periksa ketersediaan pembaruan dengan Play App Update 2.1.0 pada Android. Tampilkan panel K3 dengan satu tombol ketika Play menawarkan versi baru.
+- [x] Periksa penolakan tombol kembali, ketukan luar, teks besar, perangkat kecil, kegagalan membuka toko dan kembalinya status terkini. Analisis bersih, 42 tes Flutter lulus.
+- [x] Sertakan [prosedur pengingat untuk versi sebelumnya](../play-store/PEMBARUAN.md) dan [pratinjau panel](konsep/update-wajib.png).
+- [ ] Setelah rilis tersedia, periksa pembaruan dari Play untuk penguji internal dan tertutup. Versi lama yang belum memuat pemeriksa menggunakan Alat pemulihan Play jika memenuhi syarat.
+
 ## Uji Play 8.0.2 (2)
 
 - [x] Ganti identitas Android menjadi com.games.k3. Pasang logo, ikon adaptif, ikon tematik dan latar pembuka sesuai tema sistem.

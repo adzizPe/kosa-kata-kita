@@ -1,3 +1,3 @@
 ﻿<id-ID>
-Uji 500 level di 50 bab. Coba susun kata tanpa internet, buka kartu pos pertama di Level 10, lalu cek hadiah harian. Laporkan kendala beserta model HP, versi Android, dan nomor level ke azuriumstudio@gmail.com.
+Uji pembaruan dari Play tanpa mencopot versi lama. Periksa progres, mode offline, dan hadiah harian. Versi ini menambahkan pemberitahuan dalam game saat ada versi baru yang tersedia untuk akun penguji.
 </id-ID>

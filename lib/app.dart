@@ -24,6 +24,7 @@ part 'features/panels.dart';
 part 'features/expedition.dart';
 part 'features/daily.dart';
 part 'features/landscapes.dart';
+part 'features/update.dart';
 
 class K3App extends StatelessWidget {
   final Game game;
@@ -49,12 +50,59 @@ class K3App extends StatelessWidget {
 class Universe extends StatefulWidget {
   final Game game;
   final bool media;
-  const Universe(this.game, this.media, {super.key});
+  final PlayUpdates? updates;
+  const Universe(this.game, this.media, {super.key, this.updates});
   @override
   State<Universe> createState() => _UniverseState();
 }
 
 class _UniverseState extends State<Universe> with WidgetsBindingObserver {
+  late final PlayUpdates? updates =
+      widget.updates ??
+      (widget.media && defaultTargetPlatform == TargetPlatform.android
+          ? PlayUpdates()
+          : null);
+  Timer? updateTimer;
+  bool updateRequired = false, openingPlay = false, updateError = false;
+  int updateCheck = 0;
+
+  Future<void> checkUpdate() async {
+    final play = updates;
+    if (play == null || !mounted || !foreground) return;
+    final request = ++updateCheck;
+    final available = await play.available();
+    if (!mounted ||
+        request != updateCheck ||
+        available == null ||
+        available == updateRequired) {
+      return;
+    }
+    if (available) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      wheelKey++;
+    }
+    setState(() {
+      updateRequired = available;
+      updateError = false;
+    });
+    updateAudio();
+  }
+
+  Future<void> openPlay() async {
+    if (openingPlay || !updateRequired) return;
+    setState(() {
+      openingPlay = true;
+      updateError = false;
+    });
+    final launched = await updates!.open();
+    if (!mounted) return;
+    setState(() {
+      openingPlay = false;
+      updateError = !launched;
+    });
+    if (!launched) unawaited(checkUpdate());
+  }
+
   Game get game => widget.game;
   Progress get p => game.p;
   Level get level => game.levels[id - 1];
@@ -133,6 +181,13 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (updates != null) {
+        unawaited(checkUpdate());
+        updateTimer = Timer.periodic(
+          const Duration(minutes: 15),
+          (_) => checkUpdate(),
+        );
+      }
       updateAudio();
       if (!game.online) guard(game.visit);
       scheduleMidnight();
@@ -195,8 +250,11 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     });
   }
 
-  void updateAudio() =>
-      audio.sync(foreground && !external, game.music, menu: scene == 'menu');
+  void updateAudio() => audio.sync(
+    foreground && !external && !updateRequired,
+    game.music,
+    menu: scene == 'menu',
+  );
   void fx([String id = 'tap']) {
     if (game.sound) audio.effect(id);
   }
@@ -218,6 +276,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     lifecycle++;
     foreground = state == AppLifecycleState.resumed;
+    if (foreground) unawaited(checkUpdate());
     if (foreground) loadReminder();
     if (!foreground) {
       wheelKey++;
@@ -238,6 +297,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    updateTimer?.cancel();
     spinTimer?.cancel();
     hide?.cancel();
     retry?.cancel();
@@ -538,6 +598,9 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (updateRequired) {
+      return _UpdatePanel(openingPlay ? null : openPlay, updateError);
+    }
     final modal = panel.isNotEmpty;
     final showAd =
         ads.ready &&
