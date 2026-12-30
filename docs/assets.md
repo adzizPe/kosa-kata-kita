@@ -1,15 +1,16 @@
 ﻿# Katalog aset aktif
 
-Kolom asal dan tujuan relatif ke assets di Marendal dan K3. Semua grafis dan video dipakai untuk pengembangan privat sesuai instruksi pemilik proyek. Status izin distribusi publik menunggu konfirmasi studio. SFX mengikuti parameter oscillator dari k3.js. Data dihasilkan dari engine dengan tool/import.ps1.
+Kolom asal dan tujuan relatif ke assets di Marendal dan K3. Semua grafis dan video dipakai untuk pengembangan privat sesuai instruksi pemilik proyek. Status izin distribusi publik menunggu konfirmasi studio. SFX WAV mengikuti parameter oscillator dari k3.js. MP3 kata benar disediakan studio. Level 1-30 mengikuti engine awal, sisanya dihasilkan oleh tool/levels.dart.
 
 | Fungsi | Asal | Tujuan | Byte | Dimensi atau durasi | SHA-256 |
 |---|---|---|---:|---|---|
 | Musik menu dan permainan | games/k3/ui/LINE Rangers - All Menu Theme.mp3 | audio/bgm/menu.mp3 | 3393756 | 44100,141.339864 Hz, s | 9f0f8749e62285bbfa9e4c9b0e39d84d3fd7d9083b0e7ead2e1e0e0044c91f60 |
 | correct | k3.js sound() via tool/sfx.dart | audio/sfx/correct.wav | 22976 | 0.260000 s | 6611624da9bd483b07f457f10f344cb46c7ab04748b9eb73814c60d73a3211f4 |
+| correctnew | MP3 dari studio, efek kata benar | audio/sfx/correctnew.mp3 | 67709 | 44100,2.115906 Hz, s | 8555faceae1afa8d6b70587face3b5dba93f9fe794662841d9b42b79029370a4 |
 | invalid | k3.js sound() via tool/sfx.dart | audio/sfx/invalid.wav | 10628 | 0.120000 s | 80e887f66ac1b389cc393df04006c47a052ff73238b99fc5d553d7c4860743f6 |
 | tap | k3.js sound() via tool/sfx.dart | audio/sfx/tap.wav | 10628 | 0.120000 s | 2784c47f59d9149b06965816177862ec8140a00a3e4a33ed13617c996c94958b |
-| content_version | k3-engine.cjs | data/content_version.json | 171 | data | 479d3a8941dd5687137556783c7d5f7158cbf3cc8dc07f5dc64499d6d1af235c |
-| levels | k3-engine.cjs | data/levels.json | 922 | data | 617dc516a71f9da5e6af81c4a37db3db0a91a856b0672cf81a3df1caeeba147a |
+| content_version | k3-engine.cjs dan tool/levels.dart | data/content_version.json | 260 | data | 8f3156f25c6665cfcdd82bc4f9221629fc9fdcb10b5081a9266c43cc0ddd2730 |
+| levels | k3-engine.cjs dan tool/levels.dart | data/levels.json | 18577 | data | be225541122f4a3fe1d82fc0fc38fcffce519809b133e4bc0a52aeb43d963c6a |
 | pari | Imagegen, docs/konsep/ilustrasi.md | expedition/pari.png | 2501674 | 1536x1024 | 9e5340849fb45c73a5c8bad7c0fbae5bedd826cddde4603c1d88f62a9185db98 |
 | paus | Imagegen, docs/konsep/ilustrasi.md | expedition/paus.png | 2219386 | 1536x1024 | 9a72192caed19c8966c51076b907d1d742b7e06bbc93b9a041d4f19f1a0dcf0d |
 | penyu | Imagegen, docs/konsep/ilustrasi.md | expedition/penyu.png | 2431353 | 1536x1024 | 571f401d585d47c6f056042cfd60403e0041e974bcb99e6ab3b183a0f5863594 |
@@ -42,6 +43,17 @@ Kolom asal dan tujuan relatif ke assets di Marendal dan K3. Semua grafis dan vid
 - menu menyediakan poster serta ikon saldo, pengaturan, Profil dan roda hadiah. lock menyediakan gembok peta. bulb menyediakan lampu dan tombol acak. paket-mahkota menyediakan tombol kembali. panel-koleksi menyediakan Roket. Empat ilustrasi Ekspedisi Kata ada di assets/expedition. langgananmahkota menyediakan panel. pprofil untuk avatar, Chibi memakai potongan panel 07. Seluruh wilayah interaktif ada di lib/features. Hindari perubahan rasio tanpa mengukur ulang titik sentuh dan menguji screenshot.
 - Video H.264 disalin byte demi byte. Pertahankan nama dan rasio, periksa metadata serta poster, lalu jalankan ulang tool/catalog.ps1. Tidak ada audio pada kedua video.
 - Untuk ikon, potong persegi 604 x 604 dari menu.webp pada (58,180), ekspor k3_mark.png 432 px dan launcher 48/72/96/144/192 px ke res. Periksa mask adaptif.
-- Gunakan dart tool/sfx.dart untuk memperbarui tiga WAV. Tap mencakup sentuhan, huruf dan putaran. Correct mencakup hadiah.
+- Gunakan dart tool/sfx.dart untuk memperbarui tiga WAV. Tap mencakup sentuhan, huruf dan putaran. Correct mencakup hadiah. Kata benar memakai correctnew.mp3 dari studio melalui pemutar terpisah. Musik menu 36 persen, permainan 8 persen dan efek 100 persen.
 - LINE Rangers - All Menu Theme.mp3 disertakan atas konfirmasi pengguna tentang izin distribusi K3 pada 30 Desember 2026. Simpan bukti lisensi dan persyaratan atribusi di arsip studio. Untuk menggantinya gunakan MP3 berizin di audio/bgm/menu.mp3 dan perbarui sumber di tool/import.ps1 dan tool/assets.json.
 - Untuk penggantian, perbarui juga tool/assets.json atau daftar impor. Periksa ulang izin dan atribusi sebelum distribusi.
+
+## Materi Play dan peluncur 8.0.2
+
+Ikon dan gambar fitur dibuat dengan ImageGen berdasarkan identitas serta materi K3 dari studio. Hasil diubah ukurannya dengan FFmpeg. Ikon Play juga menjadi sumber drawable/k3_mark.png dan mipmap Android. Siluet k3_mono.xml dipakai pada peluncur dengan dukungan ikon bertema. Warna pembuka berasal dari values dan values-night.
+
+| Materi | Piksel | SHA-256 |
+|---|---|---|
+| play-store/ikon.png | 512 × 512 | 6F51133C3329F1AFD642A2E590736164EDAD1F9C565E6BCEC163A180ECB461D4 |
+| play-store/fitur.png | 1024 × 500 | B604F19C02F5451A1703250218F31C36077DC0B148F94E484C0B7824A9BF4BD6 |
+
+Buat ulang screenshot dan frame di Windows melalui flutter test --no-pub tool/rekam.dart. Jalankan tool/trailer.ps1 untuk menyusun MP4 dengan suara tap dan correctnew. Video memakai gameplay Flutter, tanpa lagu menu. HTML kebijakan dibuat oleh dart run tool/privacy.dart dari lib/data/privacy.dart.

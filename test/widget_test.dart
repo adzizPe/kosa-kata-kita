@@ -19,7 +19,7 @@ Future<void> touch(WidgetTester t, String label) async {
   final matches = button(label);
   expect(matches, findsWidgets, reason: label);
   final target = matches.last;
-  await t.ensureVisible(target);
+  if (target.hitTestable().evaluate().isEmpty) await t.ensureVisible(target);
   await t.pumpAndSettle();
   await t.tap(target);
   await t.pumpAndSettle();
@@ -63,7 +63,7 @@ Future<void> shot(WidgetTester t, String id) async {
   if (!capture) return;
   await t.runAsync(() async {
     for (final image in t.widgetList<Image>(find.byType(Image))) {
-      await precacheImage(image.image, t.element(find.byType(Universe)));
+      await precacheImage(image.image, boundary.currentContext!);
     }
   });
   await t.pumpAndSettle();
@@ -75,16 +75,35 @@ Future<void> shot(WidgetTester t, String id) async {
     final dir = Directory('.work/screens')..createSync(recursive: true);
     File('${dir.path}/$id.png').writeAsBytesSync(bytes!.buffer.asUint8List());
     picture.dispose();
-    if (id == '390-paus') await expeditionPreview(dir);
+    if (id == '50-kartu') {
+      File('${dir.path}/$id.png').copySync('docs/konsep/$id.png');
+    }
+    if (id == '390-paus') {
+      await expeditionPreview(dir, [
+        'teluk',
+        'hujan',
+        'paus',
+      ], 'ekspedisi-live');
+    }
+    if (id == '390-bab50') {
+      await expeditionPreview(dir, ['bab2', 'bab50', 'harian'], 'bab-harian');
+    }
+    if (id == '390-diambil') {
+      await expeditionPreview(dir, ['absen', 'harian', 'diambil'], 'absen');
+    }
   });
 }
 
 /// Place the three actual widget captures side by side, at their native size.
-Future<void> expeditionPreview(Directory dir) async {
+Future<void> expeditionPreview(
+  Directory dir,
+  List<String> names,
+  String output,
+) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   canvas.drawColor(const Color(0xff030d28), BlendMode.src);
-  for (final (i, name) in ['teluk', 'hujan', 'paus'].indexed) {
+  for (final (i, name) in names.indexed) {
     final codec = await ui.instantiateImageCodec(
       File('${dir.path}/390-$name.png').readAsBytesSync(),
     );
@@ -96,9 +115,7 @@ Future<void> expeditionPreview(Directory dir) async {
   final picture = recorder.endRecording();
   final sheet = await picture.toImage(1226, 872);
   final png = await sheet.toByteData(format: ui.ImageByteFormat.png);
-  File(
-    'docs/konsep/ekspedisi-live.png',
-  ).writeAsBytesSync(png!.buffer.asUint8List());
+  File('docs/konsep/$output.png').writeAsBytesSync(png!.buffer.asUint8List());
   sheet.dispose();
   picture.dispose();
 }
@@ -125,6 +142,44 @@ void main() {
         ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
       await icons.load();
     }
+  });
+  testWidgets('Album menampilkan 50 kartu pos', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1200, 2040);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Material(
+            color: const Color(0xff030d28),
+            child: Column(
+              children: [
+                for (int row = 0; row < 10; row++)
+                  Expanded(
+                    child: Row(
+                      children: [
+                        for (final e in Expedition.values.skip(row * 5).take(5))
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: Postcard(e),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(Postcard), findsNWidgets(50));
+    await shot(t, '50-kartu');
+    expect(t.takeException(), isNull);
   });
   testWidgets(
     'Pratinjau Windows menerima seretan mouse dan keyboard',
@@ -191,6 +246,7 @@ void main() {
         for (final label in [
           'Pengaturan',
           'Roda hadiah',
+          'Hadiah harian',
           'Profil',
           'Mulai',
           'Diamond, 0',
@@ -405,7 +461,7 @@ void main() {
         await touch(t, 'Profil');
         await t.enterText(find.byType(TextField), 'Nara');
         await touch(t, 'Album kartu pos');
-        expect(find.text('1 dari 3 kartu pos'), findsOneWidget);
+        expect(find.text('1 dari 50 kartu pos'), findsOneWidget);
         await shot(t, '$width-album');
         await touch(t, 'Kembali ke Profil');
         expect(find.text('Nara'), findsOneWidget);
@@ -528,25 +584,25 @@ void main() {
       await t.pumpAndSettle();
       expect(game.p.run(1).found, isEmpty);
       expect(game.p.rockets, 0);
-      game.p.completed.addAll(List.generate(29, (i) => i + 1));
-      game.p.rockets = 4;
+      game.p.completed.addAll(List.generate(499, (i) => i + 1));
+      game.p.rockets = levels.last.words.length;
       await touch(t, 'Mulai');
       await shot(t, '390-pulau');
-      await touch(t, 'Level 30');
-      for (int count = 4; count > 0; count--) {
+      await touch(t, 'Level 500');
+      for (int count = levels.last.words.length; count > 0; count--) {
         await touch(t, 'Roket, $count');
       }
-      expect(game.p.completed.length, 30);
+      expect(game.p.completed.length, 500);
       expect(button('Pilih Level'), findsNothing);
-      expect(find.textContaining('Level 31'), findsNothing);
+      expect(find.textContaining('Level 501'), findsNothing);
       expect(find.textContaining('HADIAH'), findsNothing);
       await shot(t, '390-penyu');
       await touch(t, 'Lihat album');
       await shot(t, '390-lengkap');
-      expect(find.text('3 dari 3 kartu pos'), findsOneWidget);
+      expect(find.text('50 dari 50 kartu pos'), findsOneWidget);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      expect(find.text('Pulau Fajar'), findsOneWidget);
+      expect(find.text('Ujung Samudra'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     },
   );
@@ -597,8 +653,12 @@ void main() {
         };
       }, levels);
       await game.act();
-      await t.pumpWidget(K3App(game, media: false));
+      await t.pumpWidget(
+        RepaintBoundary(key: boundary, child: K3App(game, media: false)),
+      );
       await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('badge-spin')), findsOneWidget);
+      await shot(t, '390-spin-ready');
       await touch(t, 'Roda hadiah');
       await touch(t, 'Putar Gratis');
       await t.pump(const Duration(milliseconds: 3500));
@@ -620,8 +680,97 @@ void main() {
       await t.pumpWidget(const SizedBox());
     },
   );
+  for (final width in [320, 390]) {
+    testWidgets('Hadiah, panah bab dan kunci level $width', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = Size(width.toDouble(), width == 320 ? 568 : 844);
+      addTearDown(t.view.reset);
+      if (width == 320) {
+        t.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+        t.platformDispatcher.textScaleFactorTestValue = 1.6;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      final game = Game(levels, Store(null));
+      await t.pumpWidget(
+        RepaintBoundary(key: boundary, child: K3App(game, media: false)),
+      );
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('badge-daily')), findsOneWidget);
+      expect(find.byKey(const ValueKey('badge-spin')), findsNothing);
+      expect(find.text('Hadiah harian'), findsNothing);
+      await shot(t, '$width-absen');
+      await touch(t, 'Hadiah harian');
+      expect(find.byKey(const ValueKey('badge-daily-gift')), findsOneWidget);
+      await shot(t, '$width-harian');
+      await touch(t, 'Ambil 1 Bantuan');
+      expect(game.p.hints, 4);
+      expect(find.byKey(const ValueKey('badge-daily')), findsNothing);
+      expect(button('Ambil 1 Bantuan'), findsNothing);
+      await touch(t, 'Kembali');
+      await touch(t, 'Hadiah harian');
+      expect(find.text('Hadiah hari ini sudah diambil'), findsOneWidget);
+      expect(find.text('Diambil'), findsOneWidget);
+      expect(find.byKey(const ValueKey('badge-daily-gift')), findsNothing);
+      await shot(t, '$width-diambil');
+      await touch(t, 'Kembali');
+      await touch(t, 'Mulai');
+      expect(button('Bab sebelumnya'), findsNothing);
+      await touch(t, 'Bab berikutnya');
+      expect(find.text('Selat Aurora'), findsOneWidget);
+      expect(t.widget<Press>(button('Level 11, terkunci')).tap, isNull);
+      await touch(t, 'Level 11, terkunci');
+      expect(game.p.unlocked, 1);
+      await shot(t, '$width-bab2');
+      await touch(t, 'Bab sebelumnya');
+      await touch(t, 'Level 1');
+      await touch(t, 'Roket, 0');
+      expect(find.text('Satu Roket membuka satu kata.'), findsOneWidget);
+      await shot(t, '$width-roket-iklan');
+      await touch(t, 'Kembali');
+      await trace(t, [0, 1, 2, 3]);
+      expect(find.text('LAUT'), findsOneWidget);
+      expect(find.textContaining('✓'), findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+      if (width == 390) {
+        final last = Game(levels, Store(null));
+        last.p.completed.addAll(List.generate(499, (i) => i + 1));
+        await t.pumpWidget(
+          RepaintBoundary(key: boundary, child: K3App(last, media: false)),
+        );
+        await t.pumpAndSettle();
+        await touch(t, 'Mulai');
+        expect(button('Level 500'), findsOneWidget);
+        await shot(t, '390-bab50');
+        await t.pumpWidget(const SizedBox.shrink());
+      }
+    });
+  }
+  testWidgets('Semua 50 bab dapat dilihat. Level tetap terbuka berurutan', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(320, 568);
+    addTearDown(t.view.reset);
+    final game = Game(levels, Store(null));
+    await t.pumpWidget(K3App(game, media: false));
+    await t.pumpAndSettle();
+    await touch(t, 'Mulai');
+    for (final e in Expedition.values) {
+      if (e.index > 0) await touch(t, 'Bab berikutnya');
+      expect(find.text(e.title), findsOneWidget);
+      for (int id = e.first; id <= e.last; id++) {
+        final label = id == 1 ? 'Level 1' : 'Level $id, terkunci';
+        final press = t.widget<Press>(button(label));
+        expect(press.tap == null, id != 1, reason: label);
+        expect(button(label).hitTestable(), findsOneWidget, reason: label);
+      }
+    }
+    expect(button('Bab berikutnya'), findsNothing);
+    expect(find.textContaining('501'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
   testWidgets(
-    '115 jawaban lewat gesture dari Level 1 hingga 30 tanpa jaringan',
+    '2263 jawaban lewat gesture dari Level 1 hingga 500 tanpa jaringan',
     (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(320, 568);
@@ -655,18 +804,19 @@ void main() {
         expect(game.p.completed.length, level.id);
         await touch(
           t,
-          level.id == 30
+          level.id == 500
               ? 'Lihat album'
               : level.id % 10 == 0
               ? 'Mainkan Level ${level.id + 1}'
               : 'Klik selanjutnya',
         );
       }
-      expect(answers, 115);
-      expect(Expedition.collected(game.p), 3);
-      expect(game.p.unlocked, 30);
+      expect(answers, 2263);
+      expect(Expedition.collected(game.p), 50);
+      expect(game.p.unlocked, 500);
       expect(game.p.diamonds, 0);
       await t.pumpWidget(const SizedBox());
     },
+    timeout: const Timeout(Duration(minutes: 15)),
   );
 }

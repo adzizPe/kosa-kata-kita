@@ -25,6 +25,17 @@ bool canVerify(PurchaseStatus status) =>
     status == PurchaseStatus.restored || status == PurchaseStatus.purchased;
 
 class Billing {
+  static const packs = {
+    'k3_koin_25': ('25 Koin K', 5000),
+    'k3_koin_60': ('60 Koin K', 10000),
+    'k3_bebas_48j': ('Bebas iklan otomatis 48 jam', 4000),
+  };
+  final offers = <String, GooglePlayProductDetails>{};
+  bool offered(String id) =>
+      ready &&
+      packs.containsKey(id) &&
+      (game.state?['billing']?['oneTimeProducts'] as List?)?.contains(id) ==
+          true;
   static const approved = bool.fromEnvironment('K3_PLAY_APPROVED');
   final Game game;
   final void Function(String) notify;
@@ -42,7 +53,9 @@ class Billing {
     if (!ready || _events != null) return;
     _events = InAppPurchase.instance.purchaseStream.listen((events) {
       final owner = game.sync;
-      for (final purchase in events.where((e) => e.productID == 'k3_mahkota')) {
+      for (final purchase in events.where(
+        (e) => e.productID == 'k3_mahkota' || offered(e.productID),
+      )) {
         _queue = _queue
             .then((_) async {
               if (owner != game.sync || !ready) return;
@@ -54,8 +67,9 @@ class Billing {
                 });
                 return;
               }
-              // The audited server uses subscriptionsv2 and acknowledges verified purchases.
+              // Only the server grants and then consumes or acknowledges the token.
               final result = await game.account!.request('billing/verify', {
+                'productId': purchase.productID,
                 'purchaseToken':
                     purchase.verificationData.serverVerificationData,
               });
@@ -63,8 +77,14 @@ class Billing {
                   result['state']?['userId'] != owner?.owner) {
                 return;
               }
+              if (packs.containsKey(purchase.productID) &&
+                  (result['granted'] != true ||
+                      result['productId'] != purchase.productID)) {
+                finish('Pembelian masih diperiksa.');
+                return;
+              }
               await game.act();
-              if (owner == game.sync) finish('Status Mahkota diperbarui.');
+              if (owner == game.sync) finish('Status pembelian diperbarui.');
             })
             .catchError((Object _) {
               finish('Verifikasi tertunda. Pulihkan transaksi dari profil.');
@@ -81,16 +101,31 @@ class Billing {
 
   Future<void> query() async {
     product = null;
+    offers.clear();
+    final owner = game.sync;
     if (!ready) return;
     bind();
     final store = InAppPurchase.instance;
     if (!await store.isAvailable()) return;
-    final result = await store.queryProductDetails({'k3_mahkota'});
+    final result = await store.queryProductDetails({
+      'k3_mahkota',
+      ...packs.keys.where(offered),
+    });
+    if (owner != game.sync || !ready) return;
     if (result.error != null) return;
     for (final p
         in result.productDetails.whereType<GooglePlayProductDetails>()) {
       final i = p.subscriptionIndex;
-      if (i == null) continue;
+      if (i == null) {
+        final one = p.productDetails.oneTimePurchaseOfferDetails;
+        if (offered(p.id) &&
+            one != null &&
+            one.priceCurrencyCode == 'IDR' &&
+            one.priceAmountMicros == packs[p.id]!.$2 * 1000000) {
+          offers[p.id] = p;
+        }
+        continue;
+      }
       final offer = p.productDetails.subscriptionOfferDetails![i];
       if (offer.pricingPhases.length != 1) continue;
       final phase = offer.pricingPhases.single;
@@ -104,12 +139,11 @@ class Billing {
         phase.recurrenceMode == RecurrenceMode.infiniteRecurring,
       )) {
         product = p;
-        return;
       }
     }
   }
 
-  Future<void> start({bool restore = false}) async {
+  Future<void> start({bool restore = false, String sku = 'k3_mahkota'}) async {
     if (!ready || waiting) {
       throw const GameError('Pembelian Google Play belum tersedia.');
     }
@@ -117,8 +151,10 @@ class Billing {
     waiting = true;
     try {
       bind();
-      final intent = await game.account!.request('billing/intent', {});
-      if (intent['productId'] != 'k3_mahkota' ||
+      final intent = await game.account!.request('billing/intent', {
+        'productId': sku,
+      });
+      if (intent['productId'] != sku ||
           session != game.sync ||
           intent['accountId'] is! String) {
         throw const GameError('Paket belum tersedia.');
@@ -132,6 +168,19 @@ class Billing {
       if (restore) {
         await store.restorePurchases(applicationUserName: id);
         finish('Pemeriksaan pembelian diminta.');
+      } else if (packs.containsKey(sku)) {
+        final pack = offers[sku];
+        if (!offered(sku) ||
+            pack == null ||
+            !await store.buyConsumable(
+              purchaseParam: GooglePlayPurchaseParam(
+                productDetails: pack,
+                applicationUserName: id,
+              ),
+              autoConsume: false,
+            )) {
+          throw const GameError('Paket belum tersedia.');
+        }
       } else {
         final p = product;
         if (p == null ||
@@ -153,6 +202,7 @@ class Billing {
   }
 
   void close() {
+    offers.clear();
     timeout?.cancel();
     _events?.cancel();
     _events = null;

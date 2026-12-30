@@ -44,7 +44,11 @@ extension _Scenes on _UniverseState {
             fx();
             open('profile');
           },
-          child: menuDisc(box(36, 1411, 115, 115)),
+          child: marked(
+            menuDisc(box(36, 1411, 115, 115)),
+            'profile',
+            unreadCards,
+          ),
         ),
         s.hit(
           'Roda hadiah',
@@ -53,26 +57,25 @@ extension _Scenes on _UniverseState {
             fx();
             open('spin');
           },
-          child: menuDisc(box(555, 1395, 146, 146)),
+          child: marked(
+            spinDisc(),
+            'spin',
+            game.state?['economy']?['freeSpin'] == true &&
+                wheelMatches(game.state?['spinRewards'] as List?),
+          ),
         ),
-        s.at(
-          align(box(184, 1429, 330, 78), bottom: true),
-          Center(
-            child: DecoratedBox(
-              decoration: const ShapeDecoration(
-                color: Color(0xb3041244),
-                shape: StadiumBorder(
-                  side: BorderSide(color: Color(0x806799ee)),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 5,
-                ),
-                child: fitText(game.label, size: 14),
-              ),
-            ),
+        s.hit(
+          'Hadiah harian',
+          align(box(294, 1402, 132, 132), bottom: true),
+          () {
+            fx();
+            open('daily');
+            refreshDaily();
+          },
+          child: marked(
+            const CustomPaint(painter: _AttendanceCalendar()),
+            'daily',
+            game.dailySupported && p.daily.canClaim(game.now),
           ),
         ),
       ];

@@ -25,7 +25,7 @@ class Store {
       final payload = envelope['payload'] as String;
       if (envelope['digest'] != digest(payload)) throw const FormatException();
       final doc = jsonDecode(payload) as Json;
-      if (doc['schema'] != 1 || doc['content'] != contentVersion) {
+      if (doc['schema'] != 1 || !{1, contentVersion}.contains(doc['content'])) {
         throw const GameError('Versi data berbeda. Perbarui K3.');
       }
       return (doc['seq'] as int, doc['data'] as Json);

@@ -1,5 +1,43 @@
 # Kemajuan Kosa Kata Kita (K3)
 
+## Uji Play 8.0.2 (2)
+
+- [x] Ganti identitas Android menjadi com.games.k3. Pasang logo, ikon adaptif, ikon tematik dan latar pembuka sesuai tema sistem.
+- [x] Muat katalog paralel dan siapkan papan sesuai permintaan. Gunakan poster pada perangkat dengan RAM rendah, kelas memori sampai 128 MB atau Android 8.1 dan lebih lama.
+- [x] Sediakan paket listing Indonesia, screenshot, video, kebijakan privasi dan panduan produk Play.
+- [x] Validasi AAB dengan bundletool 1.18.3, periksa tanda tangan, cocokkan 33 aset dan jalankan 41 tes Flutter. Analisis bersih.
+- [ ] Terbitkan kebijakan privasi, siapkan tester dan unggah melalui akun studio. Uji perangkat lama dan baru, validasi iklan dan sediakan backend pembelian terpisah.
+
+## Hadiah, pengingat dan kartu pos
+
+- [x] Ganti tombol absen dengan kalender. Tampilkan titik merah di kalender dan kartu aktif, simpan riwayat klaim mingguan dan uji migrasi. [Sebelum dan sesudah klaim](konsep/absen.png)
+
+- [x] Pasang ID Rewarded Diamond Kuning dari studio dan perbarui panduan.
+- [x] Tampilkan titik merah untuk hadiah tersedia, spin gratis terkonfirmasi dan kartu baru. Rapikan Diamond dan tombol kembali.
+- [x] Render 50 kartu pos dan tema bab. Periksa [album](konsep/50-kartu.png).
+- [x] Tambahkan pengingat Android lokal dan periksa kompilasi Kotlin secara terpisah.
+- [ ] Uji izin diberikan dan ditolak, klaim sebelum jadwal, perubahan hari, mulai ulang HP dan penonaktifan pada perangkat Android setelah persetujuan studio.
+
+## Pembaruan 500 level, 30 Desember 2026
+
+- [x] Katalog versi 2 berisi 500 level, 2.263 jawaban, 1.139 kata berbeda dan 500 roda berbeda. Tiga puluh papan awal dan simpanan versi 1 tetap didukung.
+- [x] Lima puluh bab memakai panah tanpa teks, geser, kunci berurutan dan album hingga Level 500. [Pratinjau bab dan hadiah](konsep/bab-harian.png).
+- [x] Pakai correctnew.mp3 pada kata benar, hapus centang, atur musik menu 36%, permainan 8% dan efek 100%.
+- [x] Tambahkan hadiah harian tujuh hari, bonus beruntun, batas kuota, penyimpanan terpisah dan tes pergantian hari WIB.
+- [x] Masukkan ID AdMob dari studio untuk Android rilis 18+, banner khusus menu, jeda alami, bantuan dan Roket. Lihat [konfigurasi unit Diamond](admob.md).
+- [x] 37 tes Flutter lulus, termasuk semua 2.263 jawaban dengan seretan. 33 aset pratinjau Windows cocok. Aplikasi berhasil dibuka melalui Preview-K3.cmd.
+- [ ] Menunggu dukungan backend akun, pengujian Android dan peninjauan konsol. Iklan nyata belum diuji. Jangan membuat APK untuk pembaruan ini. AAB pengujian dibuat setelah persetujuan studio.
+
+Catatan di bawah merekam versi terdahulu.
+
+## Ketajaman menu utama
+
+- [x] Periksa video 12 detik dan cocokkan gerakan dengan ilustrasi menu asli. MP4 tetap 1080 × 2400 pada 60 fps. Flutter memakai detail dari `menu.webp` di area logo, astronaut, permukaan bulan dan Mulai. Pemutar, area sentuh dan saldo tetap sama.
+- [x] Bandingkan [frame yang sama pada detik keempat](konsep/menu-jernih.png) dan periksa [jendela Windows](konsep/menu-windows.png) saat video bergerak. Tidak ada tambahan aset untuk aplikasi.
+- [x] 25 tes Flutter lulus, analisis tanpa temuan. Pratinjau Windows dengan [Preview-K3.cmd](../Preview-K3.cmd) berjalan dan 32 aset cocok.
+- [x] [APK debug terbaru](release.md) lolos verifikasi tanda tangan dan 32 aset. Gradle berhasil setelah dijalankan kembali dengan akses repositori dependensi. Peringatan NDK untuk integration_test masih muncul. Pembersihan berkas sementara K3 dari pengujian ini mengembalikan 1,21 GiB. APK dan paket Windows sudah diperiksa ulang.
+- [ ] Periksa kelancaran pemutaran serta tepi ilustrasi pada HP fisik. Belum ada perangkat di daftar ADB.
+
 ## Ekspedisi Kata
 
 - [x] Ikon asli, tombol menu, saldo, panel dan alat bantu bawaan K3 digunakan kembali sesuai arahan terbaru. Perubahan ini menggantikan revisi tombol teks di bagian riwayat.

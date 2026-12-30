@@ -8,11 +8,10 @@ plugins {
 val keys = Properties()
 val signingFile = rootProject.file("key.properties")
 if (signingFile.exists()) signingFile.inputStream().use { keys.load(it) }
-val adsApp = providers.gradleProperty("K3_ADMOB_APP").orNull
-val sampleApp = "ca-app-pub-3940256099942544~3347511713"
+val adsApp = "ca-app-pub-8957974802215246~5410055292"
 
 android {
-    namespace = "com.games.kosakatakita"
+    namespace = "com.games.k3"
     compileSdk = 36
     ndkVersion = "27.0.12077973"
     compileOptions {
@@ -21,12 +20,12 @@ android {
     }
     kotlinOptions { jvmTarget = JavaVersion.VERSION_17.toString() }
     defaultConfig {
-        applicationId = "com.games.kosakatakita"
+        applicationId = "com.games.k3"
         minSdk = 24
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["admobAppId"] = sampleApp
+        manifestPlaceholders["admobAppId"] = adsApp
     }
     signingConfigs {
         if(signingFile.exists()) create("studio") {
@@ -39,14 +38,13 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("studio")
-            if (adsApp != null) manifestPlaceholders["admobAppId"] = adsApp
         }
     }
 }
 gradle.taskGraph.whenReady {
     if (allTasks.any { it.path.startsWith(":app:") && it.name.contains("Release") }) {
         check(signingFile.exists()) { "Signing khusus K3 belum tersedia" }
-        check(adsApp != null && adsApp != sampleApp && adsApp.matches(Regex("ca-app-pub-[0-9]{16}~[0-9]{10}"))) { "ID aplikasi AdMob belum siap" }
+        check(adsApp.matches(Regex("ca-app-pub-[0-9]{16}~[0-9]{10}"))) { "ID aplikasi AdMob belum siap" }
         check(providers.gradleProperty("K3_RELEASE_VERIFIED").orNull == "true") { "Periksa docs/release.md dahulu" }
     }
 }

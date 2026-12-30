@@ -1,0 +1,3 @@
+﻿<id-ID>
+Uji 500 level di 50 bab. Coba susun kata tanpa internet, buka kartu pos pertama di Level 10, lalu cek hadiah harian. Laporkan kendala beserta model HP, versi Android, dan nomor level ke azuriumstudio@gmail.com.
+</id-ID>

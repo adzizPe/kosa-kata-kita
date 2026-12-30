@@ -270,8 +270,102 @@ Widget menuDisc(Rect crop) =>
     ClipOval(child: Sprite('menu', const Size(720, 1600), crop));
 Widget currency(bool coin) => SizedBox.square(
   dimension: 25,
-  child: menuDisc(coin ? box(236, 108, 54, 54) : box(41, 105, 65, 65)),
+  child: coin
+      ? menuDisc(box(236, 108, 54, 54))
+      : ClipPath(
+          clipper: const DiamondClip(),
+          child: Sprite('menu', const Size(720, 1600), box(42, 105, 65, 65)),
+        ),
 );
+
+class DiamondClip extends CustomClipper<Path> {
+  const DiamondClip();
+  @override
+  Path getClip(Size size) =>
+      (Path()
+            ..moveTo(16, 8)
+            ..lineTo(50, 8)
+            ..lineTo(63, 25)
+            ..lineTo(33, 59)
+            ..lineTo(2, 25)
+            ..close())
+          .transform(
+            Matrix4.diagonal3Values(
+              size.width / 65,
+              size.height / 65,
+              1,
+            ).storage,
+          );
+  @override
+  bool shouldReclip(DiamondClip oldClipper) => false;
+}
+
+Widget marked(Widget child, String id, bool show) => Stack(
+  fit: StackFit.expand,
+  clipBehavior: Clip.none,
+  children: [
+    child,
+    if (show)
+      Positioned(
+        right: 0,
+        top: -2,
+        child: IgnorePointer(
+          child: Container(
+            key: ValueKey('badge-$id'),
+            width: id == 'daily' ? 19 : 16,
+            height: id == 'daily' ? 19 : 16,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xffff6063), Color(0xffee0028)],
+              ),
+              border: Border.all(color: Colors.white, width: 1.6),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0xcc4c0824),
+                  offset: Offset(0, 2),
+                  blurRadius: 3,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+  ],
+);
+
+// The recorded red dot covers the upper-right rim. Restore that arc from
+// the other side of the same wheel before placing a live badge above it.
+class _WheelRim extends CustomClipper<Path> {
+  const _WheelRim();
+  @override
+  Path getClip(Size size) => Path()
+    ..addOval(
+      Rect.fromCircle(
+        center: Offset(size.width * .805, size.height * .165),
+        radius: size.width * .143,
+      ),
+    );
+  @override
+  bool shouldReclip(_WheelRim oldClipper) => false;
+}
+
+Widget spinDisc() {
+  final wheel = menuDisc(box(555, 1395, 146, 146));
+  return Stack(
+    fit: StackFit.expand,
+    children: [
+      wheel,
+      ClipPath(
+        clipper: const _WheelRim(),
+        child: Transform.flip(flipX: true, child: wheel),
+      ),
+    ],
+  );
+}
+
 Widget settingsIcon() => menuDisc(box(607, 94, 83, 83));
 Widget backIcon() => const ClipOval(
   child: Sprite(

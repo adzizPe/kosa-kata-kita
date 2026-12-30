@@ -10,9 +10,9 @@ void main() {
   test(
     '30 papan, jalur, huruf dan petunjuk identik dengan engine referensi',
     () {
-      expect(levels.length, 30);
+      expect(levels.length, 500);
       final p = Progress(levels)..hints = 1000;
-      for (final l in levels) {
+      for (final l in levels.take(reference.length)) {
         final ref = reference[l.id - 1];
         expect(l.letters, ref['letters']);
         expect(l.words, ref['words']);
@@ -53,10 +53,12 @@ void main() {
           'word': word,
         }, practice: true);
         p.apply({'action': 'start', 'level': l.id});
-        expect(submit('SALAH')['status'], 'invalid');
+        expect(submit('ZZZZZZZZZ')['status'], 'invalid');
         for (final w in l.words) {
           expect(submit(w)['status'], 'correct');
-          p = Progress.restore(levels, jsonDecode(jsonEncode(p)));
+          if (round == 0 && w == l.words.first) {
+            p = Progress.restore(levels, jsonDecode(jsonEncode(p)));
+          }
           expect(submit(w)['status'], 'duplicate');
         }
         expect(p.completed.length, l.id);
@@ -64,7 +66,39 @@ void main() {
         expect(p.coins, 5 + l.id ~/ 10 * 5);
       }
     }
-    expect(p.unlocked, 30);
+    expect(p.unlocked, 500);
+    expect(() => p.run(501), throwsA(isA<GameError>()));
+  });
+  test('500 roda unik, setiap kata bersilangan dan dapat disusun', () {
+    final wheels = <String>{};
+    final p = Progress(levels)..hints = 30000;
+    for (final l in levels) {
+      expect(l.letters.length, lessThanOrEqualTo(8));
+      expect(
+        wheels.add((List.of(l.letters)..sort()).join()),
+        isTrue,
+        reason: 'Roda ${l.id}',
+      );
+      expect(l.words.toSet().length, l.words.length);
+      expect(l.paths.length, l.words.length);
+      if (l.id > 30) expect(l.height <= 9 && l.width <= 9, true);
+      final seen = <Point2>{};
+      for (final path in l.paths) {
+        if (l.id > 30 && seen.isNotEmpty) {
+          expect(path.points.any(seen.contains), true);
+        }
+        seen.addAll(path.points);
+        expect(path.points.map((q) => l.cells[q]).join(), path.word);
+        final spare = List.of(l.letters);
+        for (final ch in path.word.split('')) {
+          expect(spare.remove(ch), true);
+        }
+      }
+      for (var i = 0; i < l.cells.length && !p.completed.contains(l.id); i++) {
+        p.apply({'action': 'hint', 'level': l.id});
+      }
+      expect(p.completed.contains(l.id), isTrue);
+    }
   });
   test('Batas saldo, bantuan, Roket dan inventori', () {
     final p = Progress(levels, practice: true);

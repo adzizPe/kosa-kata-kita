@@ -45,6 +45,9 @@ app.*.map.json
 /android/app/release
 
 .work/
+android/.kotlin/
+*.aab
+/K3-Play-*.zip
 *.keystore
 *.jks
 key.properties

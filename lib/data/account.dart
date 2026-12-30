@@ -162,6 +162,7 @@ class Sync {
     final p = Progress.restore(levels, {
       ...next['progress'] as Json,
       'economy': next['economy'],
+      if (next['daily'] != null) 'daily': next['daily'],
     });
     await store.write(key, {'state': next, 'op': pending});
     state = next;
@@ -208,6 +209,12 @@ class Sync {
         return {};
       }
       if (state == null) throw const GameError('Sambungkan ulang akun.');
+      if ((wanted['level'] as int? ?? 0) > 30 &&
+          state?['contentVersion'] != contentVersion) {
+        throw const GameError(
+          'Server akun belum mendukung 500 level. Progres lokal tetap tersedia.',
+        );
+      }
       final rng = Random.secure();
       final op = {
         ...wanted,

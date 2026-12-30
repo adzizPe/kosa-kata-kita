@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosa_kata_kita/services/media.dart';
+import 'package:kosa_kata_kita/widgets/menu_frame.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
@@ -74,10 +75,56 @@ class Decoder extends VideoPlayerPlatform {
 }
 
 void main() {
+  testWidgets('Detail menu mengikuti video tanpa menutup animasi', (t) async {
+    addTearDown(t.view.reset);
+    for (final width in [320.0, 720.0, 1080.0, 1440.0]) {
+      t.view.devicePixelRatio = width / 360;
+      t.view.physicalSize = Size(width, width * 1600 / 720);
+      await t.pumpWidget(
+        MediaQuery.fromView(
+          view: t.view,
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: MenuDetail(),
+          ),
+        ),
+      );
+      final clip = t.widget<ClipPath>(find.byType(ClipPath)).clipper!;
+      final path = clip.getClip(t.getSize(find.byType(MenuDetail)));
+      bool covered(double x, double y) => path.contains(Offset(x / 2, y / 2));
+      expect(covered(300, 425), isTrue); // Logo
+      expect(covered(360, 602), isTrue); // Kosa Kata Kita
+      expect(covered(255, 836), isTrue); // Helm
+      expect(covered(408, 1207), isTrue); // Mulai
+      expect(covered(196, 951), isFalse); // Lampu ransel
+      expect(covered(100, 280), isFalse); // Planet bercincin
+      expect(covered(615, 925), isFalse); // Bumi
+      expect(covered(162, 512), isFalse); // Langit di dalam orbit
+      expect(covered(580, 430), isFalse);
+      expect(covered(360, 708), isFalse); // Bintang bergerak
+      expect(
+        t.widget<IgnorePointer>(find.byType(IgnorePointer)).ignoring,
+        isTrue,
+      );
+      expect(
+        t.widget<Image>(find.byType(Image)).filterQuality,
+        width > 720 ? FilterQuality.high : FilterQuality.medium,
+      );
+    }
+  });
+
   testWidgets(
     'Autoplay, mute, loop, pause, resume, dispose dan poster gerak dikurangi',
     (t) async {
       final old = VideoPlayerPlatform.instance;
+      const device = MethodChannel('k3/device');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(device, (call) async {
+        expect(call.method, 'lightMode');
+        return false;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(device, null));
       final fake = Decoder();
       VideoPlayerPlatform.instance = fake;
       addTearDown(() {
@@ -107,7 +154,9 @@ void main() {
 
       await view(reduce: true);
       expect(fake.assets, isEmpty);
+      expect(find.byType(MenuDetail), findsNothing);
       await view();
+      expect(find.byType(MenuDetail), findsOneWidget);
       expect(fake.assets.single, endsWith('1080x2400_60fps.mp4'));
       expect(fake.playing, true);
       expect(fake.loop, true);
@@ -118,6 +167,7 @@ void main() {
       expect(fake.playing, true);
       expect(fake.assets.length, 1);
       await view(victory: true);
+      expect(find.byType(MenuDetail), findsNothing);
       await t.runAsync(() => Future<void>.delayed(Duration.zero));
       await t.pump();
       expect(fake.closed, 1);
@@ -133,6 +183,7 @@ void main() {
       expect(fake.closed, 2);
       fake.error = true;
       await view();
+      expect(find.byType(MenuDetail), findsNothing);
       expect(find.byType(VideoPlayer), findsNothing);
       expect(find.byType(Image), findsOneWidget);
       await t.pumpWidget(const SizedBox());

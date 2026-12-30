@@ -29,6 +29,29 @@ Widget expeditionText(
   ),
 );
 
+Color? _tint(Expedition e) => switch (e.index) {
+  0 => null,
+  1 => const Color(0xc000d4dd),
+  2 => const Color(0xdfff7972),
+  _ => HSVColor.fromAHSV(.74, (e.index * 137.508) % 360, .78, .98).toColor(),
+};
+
+Widget _picture(Expedition e, int width) => e.index >= 3
+    ? RepaintBoundary(
+        child: CustomPaint(painter: _Landscape(e), size: Size.infinite),
+      )
+    : Transform.flip(
+        flipX: (e.index ~/ 3).isOdd,
+        child: Image.asset(
+          e.picture,
+          fit: BoxFit.cover,
+          cacheWidth: width,
+          color: e.index < 3 ? null : _tint(e),
+          colorBlendMode: BlendMode.softLight,
+          excludeFromSemantics: true,
+        ),
+      );
+
 class Ocean extends StatelessWidget {
   final Expedition expedition;
   final Widget child;
@@ -44,22 +67,20 @@ class Ocean extends StatelessWidget {
     fit: StackFit.expand,
     children: [
       RepaintBoundary(
-        child: Transform.flip(
-          flipX: expedition == Expedition.strait,
-          child: Image.asset(
-            'assets/expedition/samudra.png',
-            fit: BoxFit.cover,
-            alignment: const Alignment(0, -.68),
-            excludeFromSemantics: true,
-            gaplessPlayback: true,
-            colorBlendMode: BlendMode.softLight,
-            color: switch (expedition) {
-              Expedition.bay => null,
-              Expedition.strait => const Color(0xc000d4dd),
-              Expedition.island => const Color(0xdfff7972),
-            },
-          ),
-        ),
+        child: expedition.index >= 3
+            ? CustomPaint(painter: _Landscape(expedition, background: true))
+            : Transform.flip(
+                flipX: expedition.index.isOdd,
+                child: Image.asset(
+                  'assets/expedition/samudra.png',
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -.68),
+                  excludeFromSemantics: true,
+                  gaplessPlayback: true,
+                  colorBlendMode: BlendMode.softLight,
+                  color: _tint(expedition),
+                ),
+              ),
       ),
       DecoratedBox(
         decoration: BoxDecoration(
@@ -120,7 +141,7 @@ class _ExpeditionMapState extends State<ExpeditionMap> {
   @override
   Widget build(BuildContext context) {
     final p = widget.progress;
-    final count = Expedition.ofLevel(p.unlocked).index + 1;
+    final count = Expedition.values.length;
     return Ocean(
       expedition: Expedition.values[min(current, count - 1)],
       child: Column(
@@ -142,7 +163,19 @@ class _ExpeditionMapState extends State<ExpeditionMap> {
                   expedition: Expedition.values[i],
                   progress: p,
                   start: widget.start,
-                  swipe: count > 1,
+                  navigate: (page) {
+                    if (!pages.hasClients || page < 0 || page >= count) return;
+                    if (MediaQuery.disableAnimationsOf(context) ||
+                        (page - current).abs() > 1) {
+                      pages.jumpToPage(page);
+                    } else {
+                      pages.animateToPage(
+                        page,
+                        duration: const Duration(milliseconds: 320),
+                        curve: Curves.easeOutCubic,
+                      );
+                    }
+                  },
                 ),
               ),
             ),
@@ -153,17 +186,85 @@ class _ExpeditionMapState extends State<ExpeditionMap> {
   }
 }
 
+class _PageArrow extends StatelessWidget {
+  final bool forward;
+  final VoidCallback? tap;
+  const _PageArrow(this.forward, this.tap);
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 48,
+    child: tap == null
+        ? null
+        : Press(
+            forward ? 'Bab berikutnya' : 'Bab sebelumnya',
+            tap,
+            Center(
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xff8cecff),
+                    width: 1.4,
+                  ),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xff157bd6),
+                      Color(0xff083377),
+                      Color(0xff051f57),
+                    ],
+                  ),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x90002051), offset: Offset(0, 3)),
+                  ],
+                ),
+                child: CustomPaint(painter: _Chevron(forward)),
+              ),
+            ),
+          ),
+  );
+}
+
+class _Chevron extends CustomPainter {
+  const _Chevron(this.forward);
+  final bool forward;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.translate(size.width / 2, size.height / 2);
+    if (!forward) canvas.scale(-1, 1);
+    final arrow = Path()
+      ..moveTo(-3, -8)
+      ..lineTo(5, 0)
+      ..lineTo(-3, 8);
+    canvas.drawPath(
+      arrow,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 4,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Chevron oldDelegate) => oldDelegate.forward != forward;
+}
+
 class _Chart extends StatelessWidget {
   const _Chart({
     required this.expedition,
     required this.progress,
     required this.start,
-    required this.swipe,
+    required this.navigate,
   });
   final Expedition expedition;
   final Progress progress;
   final ValueChanged<int> start;
-  final bool swipe;
+  final ValueChanged<int> navigate;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (_, c) {
@@ -178,35 +279,51 @@ class _Chart extends StatelessWidget {
           children: [
             SizedBox(
               height: header,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Row(
                 children: [
-                  Flexible(
-                    flex: 2,
-                    child: expeditionText(
-                      'EKSPEDISI  ${e.number} / 03',
-                      size: 13,
-                      color: _mint,
-                      spacing: 2,
+                  _PageArrow(
+                    false,
+                    e.index == 0 ? null : () => navigate(e.index - 1),
+                  ),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          flex: 2,
+                          child: expeditionText(
+                            'BAB  ${e.number} / ${Expedition.values.length}',
+                            size: 13,
+                            color: _accent(e),
+                            spacing: 2,
+                          ),
+                        ),
+                        SizedBox(height: small ? 2 : 6),
+                        Flexible(
+                          flex: 4,
+                          child: expeditionText(
+                            e.title,
+                            size: small ? 29 : 37,
+                            weight: FontWeight.w900,
+                            spacing: -.7,
+                          ),
+                        ),
+                        SizedBox(height: small ? 2 : 7),
+                        Flexible(
+                          flex: 2,
+                          child: expeditionText(
+                            '${e.count(progress)} dari 10 level selesai',
+                            size: 16,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(height: small ? 2 : 6),
-                  Flexible(
-                    flex: 4,
-                    child: expeditionText(
-                      e.title,
-                      size: small ? 29 : 37,
-                      weight: FontWeight.w900,
-                      spacing: -.7,
-                    ),
-                  ),
-                  SizedBox(height: small ? 2 : 7),
-                  Flexible(
-                    flex: 2,
-                    child: expeditionText(
-                      '${e.count(progress)} dari 10 level selesai',
-                      size: 16,
-                    ),
+                  _PageArrow(
+                    true,
+                    e == Expedition.values.last
+                        ? null
+                        : () => navigate(e.index + 1),
                   ),
                 ],
               ),
@@ -252,13 +369,10 @@ class _Chart extends StatelessWidget {
                         ],
                       ),
                       padding: const EdgeInsets.all(4),
-                      child: Image.asset(
-                        e.picture,
+                      child: SizedBox(
                         width: small ? 68 : 87,
                         height: small ? 45 : 58,
-                        fit: BoxFit.cover,
-                        cacheWidth: 300,
-                        excludeFromSemantics: true,
+                        child: _picture(e, 300),
                       ),
                     ),
                   ),
@@ -272,11 +386,7 @@ class _Chart extends StatelessWidget {
                           child: expeditionText(
                             owned
                                 ? 'Kartu pos tersimpan'
-                                : [
-                                    'Kartu pos pertama',
-                                    'Kartu pos kedua',
-                                    'Kartu pos ketiga',
-                                  ][e.index],
+                                : 'Kartu pos ${e.number}',
                             size: small ? 16 : 19,
                           ),
                         ),
@@ -304,16 +414,6 @@ class _Chart extends StatelessWidget {
                 ],
               ),
             ),
-            if (swipe)
-              SizedBox(
-                height: 24,
-                child: expeditionText(
-                  'Geser untuk berpindah peta',
-                  size: 13,
-                  color: _mint,
-                  weight: FontWeight.w700,
-                ),
-              ),
           ],
         ),
       );
@@ -443,15 +543,18 @@ List<Offset> _points(Size size, int page) {
     Offset(.48, 0),
   ];
   final top = min(size.height * .19, 94.0);
+  // Keep each row's spacing while curving the course for later chapters.
+  double bend(double y) => page < 3 ? 0 : .047 * sin(y * 2 * pi + page * 2.4);
   return [
     for (final (i, point) in anchors.indexed)
       Offset(
         14 +
-            (page == 1
-                    ? 1 - point.dx
-                    : page == 2
-                    ? point.dx + .055 * sin(i * 1.5)
-                    : point.dx) *
+            (bend(point.dy) +
+                    (page % 3 == 1
+                        ? 1 - point.dx
+                        : page % 3 == 2
+                        ? point.dx + .055 * sin(i * 1.5)
+                        : point.dx)) *
                 (size.width - 28),
         top + point.dy * (size.height - top - 43),
       ),
@@ -530,7 +633,7 @@ class Postcard extends StatelessWidget {
           height: 270,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: _paper,
+              color: Color.lerp(_paper, _accent(expedition), .18),
               borderRadius: BorderRadius.circular(10),
               boxShadow: const [
                 BoxShadow(
@@ -550,11 +653,7 @@ class Postcard extends StatelessWidget {
                   height: 202,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(5),
-                    child: Image.asset(
-                      expedition.picture,
-                      fit: BoxFit.cover,
-                      cacheWidth: 960,
-                    ),
+                    child: _picture(expedition, 960),
                   ),
                 ),
                 Positioned(
@@ -595,7 +694,7 @@ class Postcard extends StatelessWidget {
                               ),
                               Flexible(
                                 child: fitText(
-                                  '${expedition.number} / 03',
+                                  '${expedition.number} / ${Expedition.values.length}',
                                   color: teal,
                                   size: 10,
                                 ),
@@ -735,7 +834,7 @@ extension _Souvenirs on _UniverseState {
                   width: min(300, c.maxWidth * .86),
                   child: Press(
                     action,
-                    () => last ? open('album') : start(id + 1),
+                    () => last ? leaveResult('album') : start(id + 1),
                     keyFace(
                       action,
                       tone: KeyTone.green,
@@ -792,59 +891,58 @@ extension _Souvenirs on _UniverseState {
           SizedBox(
             height: 33,
             child: expeditionText(
-              '$count dari 3 kartu pos',
+              '$count dari ${Expedition.values.length} kartu pos',
               size: 16,
               color: _mint,
             ),
           ),
           Expanded(
-            child: ListView(
+            child: ListView.builder(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              children: [
-                for (final e in Expedition.values)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: e.earned(p)
-                        ? Postcard(e)
-                        : Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xdb071c47),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: const Color(0x887babbf),
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-                                expeditionText(e.title, size: 21),
-                                const SizedBox(height: 7),
-                                expeditionText(
-                                  'Selesaikan Level ${e.first} sampai ${e.last}',
-                                  size: 14,
-                                  weight: FontWeight.w600,
-                                ),
-                                const SizedBox(height: 9),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: e.count(p) / Expedition.length,
-                                    minHeight: 6,
-                                    color: _mint,
-                                    backgroundColor: const Color(0xff355488),
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                expeditionText(
-                                  '${e.count(p)} dari 10 level selesai',
-                                  size: 13,
-                                  color: _mint,
-                                ),
-                              ],
-                            ),
+              itemCount: Expedition.values.length,
+              itemBuilder: (context, index) {
+                final e = Expedition.values[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: e.earned(p)
+                      ? Postcard(e)
+                      : Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xdb071c47),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: const Color(0x887babbf)),
                           ),
-                  ),
-              ],
+                          child: Column(
+                            children: [
+                              expeditionText(e.title, size: 21),
+                              const SizedBox(height: 7),
+                              expeditionText(
+                                'Selesaikan Level ${e.first} sampai ${e.last}',
+                                size: 14,
+                                weight: FontWeight.w600,
+                              ),
+                              const SizedBox(height: 9),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: e.count(p) / Expedition.length,
+                                  minHeight: 6,
+                                  color: _mint,
+                                  backgroundColor: const Color(0xff355488),
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              expeditionText(
+                                '${e.count(p)} dari 10 level selesai',
+                                size: 13,
+                                color: _mint,
+                              ),
+                            ],
+                          ),
+                        ),
+                );
+              },
             ),
           ),
         ],

@@ -2,10 +2,15 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:url_launcher/url_launcher.dart';
 import 'data/account.dart';
 import 'data/game.dart';
+import 'data/privacy.dart';
 import 'game/engine.dart';
+import 'game/daily.dart';
 import 'game/expedition.dart';
 import 'game/play.dart';
 import 'services/media.dart';
@@ -17,6 +22,8 @@ import 'widgets/menu_frame.dart';
 part 'features/scenes.dart';
 part 'features/panels.dart';
 part 'features/expedition.dart';
+part 'features/daily.dart';
+part 'features/landscapes.dart';
 
 class K3App extends StatelessWidget {
   final Game game;
@@ -69,10 +76,55 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
   int id = 1, wheelKey = 0;
   int mapIndex = 0;
   bool newCard = false;
+  String get albumKey => 'seen-cards:${game.sync?.owner ?? game.mode}';
+  final _seenCards = <String, int>{};
+  bool get unreadCards =>
+      Expedition.collected(p) >
+      _seenCards.putIfAbsent(
+        albumKey,
+        () => game.store.read(albumKey)?['count'] as int? ?? 0,
+      );
+  Timer? spinRefresh;
+  static const _reminders = MethodChannel('k3/reminders');
+  bool reminder = false;
+  bool get androidReminder =>
+      widget.media && defaultTargetPlatform == TargetPlatform.android;
+  Future<void> loadReminder() async {
+    if (!androidReminder) return;
+    try {
+      final state = await _reminders.invokeMethod<bool>('status');
+      if (mounted) setState(() => reminder = state == true);
+    } on PlatformException catch (_) {
+      /* Device notification settings unavailable. */
+    } on MissingPluginException catch (_) {}
+  }
+
+  void toggleReminder() => guard(() async {
+    final enable = !reminder;
+    final value = await _reminders.invokeMethod<bool>('toggle', enable);
+    if (!mounted) return;
+    setState(() => reminder = value == true);
+    if (reminder && p.daily.claimed && p.daily.day == wibDay(game.now)) {
+      await claimedToday();
+    }
+    if (enable && !reminder) {
+      notice(
+        'Izinkan notifikasi K3 di pengaturan HP untuk menerima pengingat.',
+      );
+    }
+  });
+  Future<void> claimedToday() async {
+    if (!androidReminder) return;
+    try {
+      await _reminders.invokeMethod<void>('claimed', p.daily.day);
+    } on PlatformException catch (_) {
+    } on MissingPluginException catch (_) {}
+  }
+
   Json? cardReward;
   bool foreground = true, busy = false, external = false, adDue = false;
   double turns = 0;
-  Timer? hide, spinTimer, retry;
+  Timer? hide, spinTimer, retry, midnight;
   int failures = 0, lifecycle = 0;
   bool get reduced => MediaQuery.disableAnimationsOf(context);
   @override
@@ -82,6 +134,26 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       updateAudio();
+      if (!game.online) guard(game.visit);
+      scheduleMidnight();
+      loadReminder();
+      spinRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+        final economy = game.state?['economy'];
+        if (!foreground ||
+            busy ||
+            external ||
+            scene != 'menu' ||
+            panel.isNotEmpty ||
+            economy?['freeSpin'] != false ||
+            economy?['freeSpinAt'] is! int) {
+          return;
+        }
+        if (game.sync!.now >= economy['freeSpinAt']) {
+          guard(() async {
+            await game.act();
+          });
+        }
+      });
       if (game.store.recovered) {
         notice(
           'Data rusak terdeteksi. Memakai versi lokal terakhir yang terbaca.',
@@ -93,7 +165,38 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     });
   }
 
-  void updateAudio() => audio.sync(foreground && !external, game.music);
+  void scheduleMidnight() {
+    midnight?.cancel();
+    final now = game.now;
+    final reset = DateTime.fromMillisecondsSinceEpoch(
+      (wibDay(now) + 1) * Duration.millisecondsPerDay -
+          7 * Duration.millisecondsPerHour,
+      isUtc: true,
+    );
+    midnight = Timer(reset.difference(now) + const Duration(seconds: 1), () {
+      if (!mounted || !foreground) return;
+      refreshDaily();
+    });
+  }
+
+  void refreshDaily() {
+    if (busy || external) {
+      midnight?.cancel();
+      midnight = Timer(const Duration(seconds: 5), refreshDaily);
+      return;
+    }
+    guard(() async {
+      if (game.online) {
+        await game.act();
+      } else {
+        await game.visit();
+      }
+      if (mounted) scheduleMidnight();
+    });
+  }
+
+  void updateAudio() =>
+      audio.sync(foreground && !external, game.music, menu: scene == 'menu');
   void fx([String id = 'tap']) {
     if (game.sound) audio.effect(id);
   }
@@ -115,13 +218,16 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     lifecycle++;
     foreground = state == AppLifecycleState.resumed;
+    if (foreground) loadReminder();
     if (!foreground) {
       wheelKey++;
       adDue = false;
     }
+    if (foreground && !game.online) refreshDaily();
     if (foreground && game.online && !busy && !external) {
       guard(() async {
         await game.act();
+        if (mounted) scheduleMidnight();
         ads.preload();
       });
     }
@@ -135,7 +241,9 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     spinTimer?.cancel();
     hide?.cancel();
     retry?.cancel();
+    midnight?.cancel();
     name.dispose();
+    spinRefresh?.cancel();
     billing.close();
     ads.close();
     audio.close();
@@ -204,7 +312,9 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
         scene == 'play' ? min(id, p.unlocked) : p.unlocked,
       ).index;
     }
+    if (target == 'menu' || target == 'levels') ads.preload();
     scene = target;
+    updateAudio();
     panel = '';
     feedback = '';
     message = '';
@@ -223,6 +333,16 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
       avatar = p.avatar;
     }
     if (target == 'hint') fromHint = panel;
+    if (target == 'album' && unreadCards) {
+      final key = albumKey;
+      final count = Expedition.collected(p);
+      unawaited(
+        game.store.write(key, {'count': count}).then((_) {
+          _seenCards[key] = count;
+          refresh();
+        }, onError: (_) => notice('Status album belum tersimpan.')),
+      );
+    }
     if (target == 'spin') {
       turns = 0;
       spinTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -243,7 +363,8 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
         await game.act();
       });
     }
-    if (target == 'crown' && game.online) {
+    if ((target == 'crown' || target == 'shop' && Billing.approved) &&
+        game.online) {
       guard(() async {
         await game.act();
         await billing.query();
@@ -264,7 +385,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     if (busy) return;
     fx();
     if (panel == 'victory') {
-      move('levels');
+      leaveResult('levels');
       return;
     }
     if (panel == 'album') {
@@ -290,14 +411,22 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     }
   }
 
-  void start(int n) => guard(() async {
-    if (n < 1 || n > p.unlocked) return;
-    fx();
+  void leaveResult(String target) => guard(() async {
+    await betweenLevels();
+    if (!mounted) return;
+    if (target == 'album') {
+      open(target);
+    } else {
+      move(target);
+    }
+  });
+  Future<void> betweenLevels() async {
     if (panel == 'victory' && adDue) {
       adDue = false;
       final token = lifecycle;
       try {
-        await game.act();
+        if (game.online) await game.act();
+        if (!mounted || !foreground || token != lifecycle) return;
         external = true;
         updateAudio();
         await ads.between(
@@ -309,12 +438,23 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
         updateAudio();
       }
     }
+  }
+
+  void start(int n) => guard(() async {
+    if (n < 1 || n > p.unlocked) return;
+    fx();
+    await betweenLevels();
+    if (!mounted) return;
     await game.act({'action': 'start', 'level': n});
     if (!mounted) return;
     id = n;
     move('play');
   });
   void play(String action, [String word = '']) => guard(() async {
+    if (action == 'rocket' && p.rockets == 0) {
+      open('rocketAd');
+      return;
+    }
     if (action == 'hint' && p.hints == 0) {
       open('hint');
       return;
@@ -340,9 +480,15 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
             ? 'Satu huruf terbuka'
             : action == 'rocket'
             ? '${result['word']} terbuka'
-            : '$word  ✓',
+            : word,
     };
-    fx(ok ? 'correct' : 'invalid');
+    fx(
+      ok
+          ? (p.run(id).found.length > before.run(id).found.length
+                ? 'word'
+                : 'correct')
+          : 'invalid',
+    );
     if (result['complete'] == true) {
       refresh();
       if (action == 'word' && !reduced) {
@@ -360,11 +506,10 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
         ? reward
         : null;
     adDue =
-        game.online &&
         foreground &&
         AdPolicy.interstitial(
           p.completed.length,
-          !before.completed.contains(id) && reward != null,
+          !before.completed.contains(id) && p.completed.contains(id),
           true,
           !ads.automatic,
         );
@@ -433,7 +578,9 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
                       onTap: panel == 'victory' ? null : back,
                       child: const ColoredBox(color: Color(0xb8010623)),
                     ),
-                    if (panel == 'album')
+                    if (panel == 'daily' || panel == 'rocketAd')
+                      SafeArea(child: stage(rewardsView()))
+                    else if (panel == 'album')
                       stage(album())
                     else if (panel == 'victory' &&
                         (newCard || id == game.levels.length))

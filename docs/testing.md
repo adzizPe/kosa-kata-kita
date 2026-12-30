@@ -1,5 +1,15 @@
 # Pengujian K3
 
+## Pembaruan 500 level
+
+Pada 30 Desember 2026, 37 tes Flutter lulus dengan CAPTURE aktif. Pengujian mencakup 500 roda, 2.263 seretan kata dari Level 1 hingga 500, perhitungan petunjuk, pengulangan, larangan membuka level lebih awal, semua panah pada 50 peta dan akhir permainan. Simulasi simpanan versi 1 memuat kembali progres dan membuka Level 31. [Hasil render Flutter](konsep/bab-harian.png) memakai data uji pada lebar 390 piksel. Contoh Bab 50 memakai simpanan dengan 499 level selesai.
+
+Pengujian harian meliputi pergantian pukul 00.00 WIB, perubahan jam mundur, klaim paralel, jeda kunjungan, peningkatan bonus, kuota, pergantian mode dan akun simulasi. Tes AdMob mencegat kanal native. Tidak ada tayangan nyata. Tes memeriksa kesiapan, no fill, halaman berubah, tutup dini, dua callback untuk satu hadiah, jeda dan interstisial yang belum siap.
+
+Pemeriksaan Windows mencocokkan 33 aset dan jendela berjalan. APK lama hanya berisi versi terdahulu. Tidak ada APK atau AAB baru. Penilaian audio dengan speaker, pengujian UMP, validasi SSV langsung, penayangan Android dan verifikasi Play masih menunggu.
+
+## Riwayat pengujian 30 level
+
 ## Hasil lokal 30 Desember 2026
 
 | Pemeriksaan | Hasil |
@@ -13,6 +23,14 @@
 | Backend lokal | 8 tes Node lulus pada k3-game.test.mjs, k3-http.test.mjs dan k3-play-billing.test.mjs dengan data sementara atau memori |
 | Referensi sinkronisasi | 4 tes Node lulus pada check-k3-sync.cjs dan check-k3-native-sync.cjs |
 | APK | tool/verify.ps1 membandingkan SHA-256 semua 32 aset, membaca identitas dengan aapt dan memverifikasi sertifikat debug dengan apksigner |
+
+## Ketajaman video menu
+
+Analisis Flutter bersih dan 25 tes lulus. Tes `test/video_test.dart` memeriksa batas area detail di lebar fisik 320, 720, 1080 dan 1440 piksel. Area planet, cahaya ransel dan celah di dalam cincin logo tetap menampilkan video. Lapisan detail mengabaikan sentuhan dan hanya tampil ketika video menu sudah siap. Tes juga mencakup poster ketika gerak dikurangi atau pemutar gagal, serta video kemenangan tanpa lapisan menu.
+
+[Perbandingan](konsep/menu-jernih.png) menampilkan potongan dari frame MP4 pada detik keempat yang dirender Flutter pada ukuran 1440 × 3200 dengan dan tanpa lapisan detail. Pemeriksaan tambahan memakai detik 0 dan 7. [Tangkapan Windows](konsep/menu-windows.png) berasal dari jendela K3 yang menjalankan video. Dua tangkapan berjarak sekitar 1,4 detik menunjukkan perubahan pada planet, bintang dan lampu. Angka 60 fps menjelaskan berkas sumber. Laju pemutaran pada HP belum diukur.
+
+Jika ilustrasi atau video diganti, periksa kecocokan posisi dengan kontur di `lib/widgets/menu_frame.dart` sepanjang satu putaran video, terutama logo, ransel dan garis permukaan bulan. Periksa juga sorotan saat menekan Mulai.
 
 ## Reproduksi
 

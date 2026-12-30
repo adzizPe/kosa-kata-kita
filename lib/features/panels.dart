@@ -130,16 +130,27 @@ extension _Panels on _UniverseState {
                           ];
                         }),
                         if (panel == 'crown') terms(),
+                        if (panel == 'shop' && billing.ready && !game.practice)
+                          for (final entry in billing.offers.entries)
+                            if (entry.key != 'k3_bebas_48j' ||
+                                (!crownActive &&
+                                    game.state?['economy']?['adFree'] == false))
+                              FilledButton(
+                                onPressed: busy || billing.waiting
+                                    ? null
+                                    : () => purchase(sku: entry.key),
+                                child: Text(
+                                  '${Billing.packs[entry.key]!.$1} · ${entry.value.price}',
+                                ),
+                              ),
                         if (panel == 'shop' && !game.online)
                           note(
                             game.practice
                                 ? 'Latihan lokal • Inventori terpisah dari akun.'
-                                : 'Masuk melalui Profil untuk memakai toko akun.',
+                                : 'Gunakan Diamond lokal untuk membeli bantuan dan Roket.',
                           ),
-                        if (panel == 'hint' && (!game.live || !ads.ready))
-                          note(
-                            'Iklan memerlukan akun online dan layanan iklan aktif.',
-                          ),
+                        if (panel == 'hint' && !ads.canWatch(Prize.hints))
+                          note(adStatus(Prize.hints)),
                         if (products.containsKey(panel) &&
                             !game.available(panel))
                           note(
@@ -427,7 +438,14 @@ extension _Panels on _UniverseState {
         fx();
         open('album');
       },
-      child: keyFace('Album ${Expedition.collected(p)} dari 3', fontSize: 14),
+      child: marked(
+        keyFace(
+          'Album ${Expedition.collected(p)} dari ${Expedition.values.length}',
+          fontSize: 14,
+        ),
+        'album',
+        unreadCards,
+      ),
     ),
     control(
       s,
@@ -470,6 +488,8 @@ extension _Panels on _UniverseState {
             onPressed: () => guard(() async {
               game.local(game.practice ? 'guest' : 'practice');
               await game.preferences();
+              await game.visit();
+              if (mounted) scheduleMidnight();
               move('menu');
             }),
             child: Text(game.practice ? 'Main sebagai tamu' : 'Latihan lokal'),
@@ -521,11 +541,44 @@ extension _Panels on _UniverseState {
             onPressed: () => guard(() async {
               billing.close();
               await game.logout();
+              await game.visit();
+              if (mounted) scheduleMidnight();
               move('menu');
             }),
             child: const Text('Keluar akun'),
           ),
         ],
+        TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Kebijakan Privasi'),
+              content: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Kosa Kata Kita (K3) · $privacyDate'),
+                    for (final (title, body) in privacySections) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        title,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      SelectableText(body),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Tutup'),
+                ),
+              ],
+            ),
+          ),
+          child: const Text('Kebijakan Privasi'),
+        ),
         if (Ads.enabled)
           TextButton(
             onPressed: ads.privacy,
@@ -535,7 +588,7 @@ extension _Panels on _UniverseState {
           onPressed: () => showLicensePage(
             context: context,
             applicationName: 'Kosa Kata Kita (K3)',
-            applicationVersion: '8.0.1',
+            applicationVersion: '8.0.2',
           ),
           child: const Text('Lisensi perangkat lunak'),
         ),
@@ -576,22 +629,7 @@ extension _Panels on _UniverseState {
           s,
           'Tonton iklan',
           box(125, 470, 1195, 203),
-          game.live && ads.ready
-              ? () => guard(() async {
-                  external = true;
-                  updateAudio();
-                  try {
-                    notice(
-                      await ads.reward(
-                        () => mounted && foreground && panel == 'hint',
-                      ),
-                    );
-                  } finally {
-                    external = false;
-                    updateAudio();
-                  }
-                })
-              : null,
+          ads.canWatch(Prize.hints) ? () => watch(Prize.hints) : null,
         ),
       ];
     }
@@ -671,18 +709,19 @@ extension _Panels on _UniverseState {
       !busy &&
       !billing.waiting &&
       !crownActive;
-  void purchase({bool restore = false}) => guard(() async {
-    external = true;
-    updateAudio();
-    try {
-      await billing.start(restore: restore);
-    } finally {
-      if (!billing.waiting || restore) {
-        external = false;
+  void purchase({bool restore = false, String sku = 'k3_mahkota'}) =>
+      guard(() async {
+        external = true;
         updateAudio();
-      }
-    }
-  });
+        try {
+          await billing.start(restore: restore, sku: sku);
+        } finally {
+          if (!billing.waiting || restore) {
+            external = false;
+            updateAudio();
+          }
+        }
+      });
   List<Widget> crown(Plane s) => [
     s.hit('Kembali ke Toko', box(20, 20, 116, 116), back, child: backIcon()),
     control(
@@ -783,7 +822,11 @@ extension _Panels on _UniverseState {
         ),
       ),
       s.hit('Klik selanjutnya', box(88, 1027, 904, 125), () => start(id + 1)),
-      s.hit('Pilih Level', box(88, 1184, 904, 125), () => move('levels')),
+      s.hit(
+        'Pilih Level',
+        box(88, 1184, 904, 125),
+        () => leaveResult('levels'),
+      ),
     ];
   }
 

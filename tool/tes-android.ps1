@@ -44,7 +44,7 @@ $result | Write-Host
 if ($LASTEXITCODE -or !($result -match '^Success')) {
   throw 'Pemasangan gagal. Periksa kapasitas dan sertifikat aplikasi lama. Skrip tidak menghapus aplikasi atau data.'
 }
-$opened=& $adb -s $serial shell am start -W -n 'com.games.kosakatakita/.MainActivity'
+$opened=& $adb -s $serial shell am start -W -n 'com.games.k3/.MainActivity'
 if ($LASTEXITCODE -or !($opened -match 'Status:\s*ok')) { $opened | Write-Host; throw 'APK terpasang, tetapi K3 belum terbuka.' }
 Write-Host 'K3 sudah dibuka di HP. Coba Mulai lalu Level 1.'
 $mirror=(Get-Command scrcpy.exe -ErrorAction SilentlyContinue).Source

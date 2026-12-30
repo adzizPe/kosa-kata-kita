@@ -135,10 +135,7 @@ void main() {
     'Kebijakan iklan, replay, modal, bebas iklan dan distribusi target roda',
     () {
       for (final scene in ['menu', 'levels', 'play', 'shop', 'victory']) {
-        expect(
-          AdPolicy.banner(scene, false, false),
-          ['menu', 'levels'].contains(scene),
-        );
+        expect(AdPolicy.banner(scene, false, false), scene == 'menu');
         expect(AdPolicy.banner(scene, true, false), false);
         expect(AdPolicy.banner(scene, false, true), false);
       }

@@ -5,7 +5,7 @@ Set-Location (Split-Path $PSScriptRoot)
 $apkPath=(Resolve-Path -LiteralPath $Apk).Path
 $bt="$env:ANDROID_HOME\build-tools\35.0.1"
 $manifest=& "$bt\aapt.exe" dump badging $apkPath
-if($LASTEXITCODE -or $manifest[0] -notmatch "name='com.games.kosakatakita' versionCode='1' versionName='8.0.1'"){throw 'Versi APK berbeda'}
+if($LASTEXITCODE -or $manifest[0] -notmatch "name='com.games.k3' versionCode='1' versionName='8.0.1'"){throw 'Versi APK berbeda'}
 $manifest | Where-Object {$_ -match "^(package:|application-label:|launchable-activity:|sdkVersion:|targetSdkVersion:)"}
 & "$bt\apksigner.bat" verify --print-certs $apkPath
 if($LASTEXITCODE){throw 'Tanda tangan tidak sah'}

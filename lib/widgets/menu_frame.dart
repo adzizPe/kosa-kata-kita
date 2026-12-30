@@ -4,6 +4,99 @@ import 'art.dart';
 
 const _sheet = Size(720, 1600);
 
+/// The poster and the movie have the same registration. Recover the clean
+/// outlines from the original artwork without freezing the sky or pack light.
+class MenuDetail extends StatelessWidget {
+  const MenuDetail({super.key});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ClipPath(
+      clipper: const _DetailContours(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final pixels =
+              constraints.maxWidth * MediaQuery.devicePixelRatioOf(context);
+          return Image.asset(
+            imagePath('menu'),
+            fit: BoxFit.fill,
+            filterQuality: pixels > _sheet.width
+                ? FilterQuality.high
+                : FilterQuality.medium,
+            excludeFromSemantics: true,
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class _DetailContours extends CustomClipper<Path> {
+  const _DetailContours();
+
+  // Trace only stationary silhouettes in the 720 x 1600 source coordinates.
+  static final _artwork = Path()
+    // Logo, orbit and title ribbon. The gaps inside the orbit stay animated.
+    ..moveTo(194, 437)
+    ..lineTo(194, 399)
+    ..quadraticBezierTo(194, 371, 220, 369)
+    ..lineTo(273, 363)
+    ..quadraticBezierTo(297, 361, 302, 383)
+    ..quadraticBezierTo(321, 353, 338, 355)
+    ..quadraticBezierTo(386, 355, 399, 363)
+    ..cubicTo(446, 329, 521, 329, 548, 377)
+    ..cubicTo(670, 379, 676, 457, 560, 508)
+    ..quadraticBezierTo(557, 543, 525, 562)
+    ..lineTo(585, 565)
+    ..cubicTo(646, 571, 634, 667, 568, 656)
+    ..quadraticBezierTo(365, 629, 172, 657)
+    ..cubicTo(108, 663, 102, 578, 153, 566)
+    ..cubicTo(53, 549, 85, 482, 194, 437)
+    ..close()
+    ..moveTo(194, 443)
+    ..cubicTo(99, 492, 82, 549, 197, 557)
+    ..close()
+    ..moveTo(551, 386)
+    ..quadraticBezierTo(568, 416, 552, 451)
+    ..quadraticBezierTo(560, 462, 561, 482)
+    ..cubicTo(635, 440, 637, 391, 551, 386)
+    ..close()
+    // Astronaut, lunar horizon and Mulai share a single foreground edge.
+    // Include the glow around the button to cover the movie's block artifacts.
+    ..moveTo(193, 906)
+    ..cubicTo(147, 859, 178, 760, 254, 760)
+    ..cubicTo(334, 759, 381, 860, 314, 907)
+    ..lineTo(338, 934)
+    ..quadraticBezierTo(386, 927, 382, 974)
+    ..quadraticBezierTo(400, 1000, 402, 1034)
+    ..cubicTo(438, 1031, 450, 1072, 423, 1076)
+    ..quadraticBezierTo(588, 1117, 720, 1242)
+    ..lineTo(720, 1376)
+    ..lineTo(0, 1376)
+    ..lineTo(0, 1107)
+    ..quadraticBezierTo(80, 1074, 154, 1057)
+    ..quadraticBezierTo(148, 1033, 170, 1016)
+    ..quadraticBezierTo(164, 1009, 164, 989)
+    ..lineTo(164, 937)
+    ..quadraticBezierTo(164, 911, 193, 910)
+    ..close()
+    // Leave the animated face of the pack visible inside its rim.
+    ..addRRect(RRect.fromLTRBR(173, 924, 236, 1009, const Radius.circular(16)))
+    ..fillType = PathFillType.evenOdd;
+
+  @override
+  Path getClip(Size size) => _artwork.transform(
+    Matrix4.diagonal3Values(
+      size.width / _sheet.width,
+      size.height / _sheet.height,
+      1,
+    ).storage,
+  );
+
+  @override
+  bool shouldReclip(_DetailContours oldClipper) => false;
+}
+
 /// Align the text controls with the original movie, including on notched phones.
 Rect menuBounds(Size viewport, EdgeInsets insets) {
   final safe = insets.deflateRect(Offset.zero & viewport);

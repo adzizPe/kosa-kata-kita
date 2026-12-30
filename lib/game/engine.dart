@@ -1,10 +1,12 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:math';
+import 'daily.dart';
 
 typedef Json = Map<String, dynamic>;
 typedef Point2 = (int, int);
 String keyOf(Point2 p) => '${p.$1},${p.$2}';
-const contentVersion = 1;
+const contentVersion = 2;
 const products = <String, (String, int, String, int)>{
   'rockets': ('5 Roket', 100, 'diamonds', 5),
   'hints': ('10 Kata Kunci', 150, 'diamonds', 10),
@@ -35,6 +37,23 @@ class Placement {
   };
 }
 
+// Parse the catalogue once. Crossword placement is needed only for opened boards.
+class _Boards extends ListBase<Level> {
+  final List<dynamic> rows;
+  late final _cache = List<Level?>.filled(rows.length, null);
+  _Boards(this.rows);
+  @override
+  int get length => rows.length;
+  @override
+  set length(int value) => throw UnsupportedError('Katalog tetap');
+  @override
+  Level operator [](int i) =>
+      _cache[i] ??= Level(i + 1, List<String>.from(rows[i]));
+  @override
+  void operator []=(int i, Level value) =>
+      throw UnsupportedError('Katalog tetap');
+}
+
 class Level {
   final int id;
   final List<String> words;
@@ -42,10 +61,7 @@ class Level {
   final Map<Point2, String> cells = {};
   final List<Placement> paths = [];
   int width = 0, height = 0;
-  static List<Level> load(String data) => [
-    for (final (index, row) in (jsonDecode(data) as List).indexed)
-      Level(index + 1, List<String>.from(row)),
-  ];
+  static List<Level> load(String data) => _Boards(jsonDecode(data) as List);
   Level(this.id, this.words) {
     final maxCount = <String, int>{};
     for (final word in words) {
@@ -174,6 +190,19 @@ class Progress {
   int hints = 3, diamonds = 0, coins = 0, rockets = 0;
   String name = 'Penjelajah', avatar = 'K';
   bool chibi = false;
+  Daily daily = Daily();
+  void credit(Gift gift) {
+    final (kind, n) = gift;
+    switch (kind) {
+      case Prize.hints:
+        hints += n;
+      case Prize.rockets:
+        rockets += n;
+      case Prize.diamonds:
+        diamonds += n;
+    }
+  }
+
   int get unlocked {
     var n = 1;
     while (n < levels.length && completed.contains(n)) {
@@ -190,6 +219,7 @@ class Progress {
   }
   Json toJson() => {
     'version': 1,
+    'daily': daily.toJson(),
     'completed': completed.toList(),
     'runs': {for (final e in runs.entries) e.key.toString(): e.value.toJson()},
     'hints': hints,
@@ -202,11 +232,35 @@ class Progress {
       'owned': [if (chibi) 'chibi'],
     },
   };
+
+  /// Copy the run being changed. Other boards are read-only during a move.
+  /// Parsing and validating the full save is needed only on load.
+  Progress fork([int? id]) {
+    final next = Progress(levels)
+      ..hints = hints
+      ..diamonds = diamonds
+      ..coins = coins
+      ..rockets = rockets
+      ..name = name
+      ..avatar = avatar
+      ..chibi = chibi
+      ..daily = Daily.restore(daily.toJson());
+    next.completed.addAll(completed);
+    next.runs.addAll(runs);
+    final old = runs[id];
+    if (id != null && old != null) {
+      next.runs[id] = Run()
+        ..found.addAll(old.found)
+        ..revealed.addAll(old.revealed);
+    }
+    return next;
+  }
+
   factory Progress.restore(List<Level> levels, Json data) {
     if (data['version'] != 1) {
       throw const GameError('Versi progres belum didukung.');
     }
-    final p = Progress(levels);
+    final p = Progress(levels)..daily = Daily.restore(data['daily'] as Json?);
     int count(dynamic v) =>
         v is int && v >= 0 ? v : throw const GameError('Data inventori rusak.');
     p.completed.addAll(
@@ -223,10 +277,12 @@ class Progress {
     p.rockets = count(economy['rockets']);
     p.chibi = (economy['owned'] as List).contains('chibi');
     if (p.chibi && economy['avatar'] == 'chibi') p.avatar = 'chibi';
-    for (final level in levels.take(p.unlocked)) {
-      final raw = data['runs']['${level.id}'];
+    final frontier = p.unlocked;
+    for (var id = 1; id <= frontier; id++) {
+      final raw = data['runs']['$id'];
       if (raw == null) continue;
-      final run = p.run(level.id);
+      final level = levels[id - 1];
+      final run = p.runs.putIfAbsent(level.id, Run.new);
       run.found.addAll(
         (raw['found'] as List).whereType<String>().where(level.words.contains),
       );
@@ -256,7 +312,8 @@ class Progress {
       avatar = op['avatar'];
       return {'ok': true};
     }
-    if (action == 'buy' && practice) {
+    if (action == 'buy' &&
+        (practice || const ['rockets', 'hints'].contains(op['product']))) {
       final String key = op['product'];
       final item = products[key];
       if (item == null || key == 'adfree') {
@@ -266,7 +323,7 @@ class Progress {
         throw const GameError('Profil sudah dimiliki.');
       }
       if (item.$2 > (item.$3 == 'coins' ? coins : diamonds)) {
-        throw const GameError('Saldo latihan belum cukup.');
+        throw const GameError('Saldo belum cukup.');
       }
       if (item.$3 == 'coins') {
         coins -= item.$2;

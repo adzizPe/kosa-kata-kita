@@ -8,9 +8,11 @@ $hash=(Get-FileHash $engine).Hash.ToLower()
 if ((Get-FileHash $frontend).Hash.ToLower() -ne $hash) {throw 'Engine berbeda'}
 New-Item -ItemType Directory -Force assets/data,assets/images,assets/video/menu,assets/video/victory,assets/audio/sfx,assets/audio/bgm,test/fixtures | Out-Null
 # Evaluasi engine referensi hanya saat impor pengembangan.
-node -e "const fs=require('fs'),e=require(process.argv[1]);fs.writeFileSync('assets/data/levels.json', JSON.stringify(e.levels.map(l=>l.words))); fs.writeFileSync('test/fixtures/engine.json',JSON.stringify(e.levels.map(l=>{let s=e.initial();s.unlocked=l.id;s.hints=100;let h=[];while(!s.completed.length){let r=e.hint(s,l.id);if(!r)throw Error(l.id);h.push([r.key,[...s.runs[l.id].found]])}return {...l,hints:h}})))" $engine
+node -e "const fs=require('fs'),e=require(process.argv[1]);fs.writeFileSync('test/fixtures/engine.json',JSON.stringify(e.levels.map(l=>{let s=e.initial();s.unlocked=l.id;s.hints=100;let h=[];while(!s.completed.length){let r=e.hint(s,l.id);if(!r)throw Error(l.id);h.push([r.key,[...s.runs[l.id].found]])}return {...l,hints:h}})))" $engine
 if($LASTEXITCODE){throw 'Gagal membaca level'}
 @{version=1;sha256=$hash;revision=(git -C "$Source" rev-parse HEAD)} | ConvertTo-Json | Set-Content assets/data/content_version.json -Encoding ascii
+& dart tool/levels.dart
+if($LASTEXITCODE){throw 'Gagal membuat paket 500 level'}
 $ui="games/k3/ui"
 $items=@{}
 $items["$ui/LINE Rangers - All Menu Theme.mp3"]='audio/bgm/menu.mp3'

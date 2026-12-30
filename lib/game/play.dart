@@ -383,11 +383,7 @@ class _WheelState extends State<Wheel> {
               Positioned(
                 left: 0,
                 top: space + d * .05,
-                child: booster(
-                  'Roket',
-                  widget.rockets,
-                  widget.rockets > 0 ? widget.rocket : null,
-                ),
+                child: booster('Roket', widget.rockets, widget.rocket),
               ),
               Positioned(
                 right: 0,

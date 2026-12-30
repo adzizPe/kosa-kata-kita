@@ -1,0 +1,11 @@
+﻿Kosa Kata Kita (K3) · Azurium Digital Studio
+Paket com.games.k3
+Versi 8.0.2 (2), minSdk 24, targetSdk 36
+Android App Bundle uji bertanda tangan, 74.781.186 byte
+SHA-256 AAB
+7CE10FEC6D94C49FE6D7FD76BC09733B7BDC2B7C4402EDCAC32EEE2361B6D6AC
+SHA-256 sertifikat unggah (berbeda dari sertifikat penandatanganan Play)
+D0:2B:F4:14:1D:49:2E:AD:3C:B8:65:B1:E1:DC:35:B1:BE:3C:42:71:A9:BA:73:C5:28:7B:5A:93:F5:D6:BC:4A
+Pemeriksaan lokal
+bundletool validate lulus. Tanda tangan diverifikasi dengan jarsigner. Sertifikat unggah buatan studio bertanda tangan sendiri tanpa layanan stempel waktu. 33 aset cocok. Pustaka ELF 64-bit dalam AAB memiliki alignment minimal 16 KB. Billing Client 8.0.0 terdeteksi. 41 tes Flutter lulus dan analisis bersih.
+Belum diuji di perangkat fisik atau diunggah ke Play Console. Pembelian, akun dan spin server belum tersedia. Periksa konfigurasi dan izin iklan sebelum uji.
