@@ -1,0 +1,9 @@
+# Penyimpanan dan sinkronisasi
+
+Aplikasi memulai save lokal tanpa menunggu jaringan. Berkas di direktori dukungan aplikasi menggunakan dua slot bergantian, checksum SHA-256, nomor urut, schema 1 dan content 1. Penulisan melewati file sementara, flush dan rename. Fallback memilih generasi valid terakhir. Checksum mendeteksi kerusakan biasa. Wallet akun hanya dipercaya dari server. Versi asing ditolak dan file dipertahankan. Belum ada save K3 mandiri sebelum versi ini. Untuk schema berikutnya, sediakan pembaca lama dan migrasi teruji sebelum mengubah nomor.
+
+Slot guest, practice, prefs dan account per hash identitas terpisah. Sesi yang dibuat khusus K3 disimpan melalui flutter_secure_storage, login kembali eksplisit melalui akun. Keluar membersihkan sesi dan memuat save lokal semula. Akun tidak digabung. Snapshot lama tidak mengaktifkan hak Mahkota atau iklan. Penyimpanan nama dan snapshot memakai ruang privat aplikasi, tanpa backup Android.
+
+Antrean per akun hanya memiliki satu permintaan aktif. Simpan isi dan kunci sebelum POST. Tolak aksi paralel. Ulangi koneksi putus atau 5xx sekali dengan kunci yang sama, kemudian coba rekonsiliasi terbatas, saat resume atau melalui Sinkronkan akun. Simpan ulang snapshot dan hapus permintaan bersama setelah konfirmasi. Server memeriksa isi kunci dan mengembalikan state saat ini untuk replay. Tangani konflik 4xx dengan membaca ulang, pertahankan pending untuk 401 dan 429. Pembaruan terlambat harus tetap terikat pada sesi asal.
+
+Tidak ada endpoint impor save. Kontrak masa depan perlu menerima identitas, revisi konten, ID aksi, urutan, kata dan bukti progres yang bisa diverifikasi, memvalidasi pembukaan level, menolak konflik versi, serta mengembalikan revisi dan snapshot kanonis. Jangan unggah saldo, jumlah hadiah atau hak dari perangkat. Uji dua perangkat pada staging khusus sebelum mengaktifkan akun.

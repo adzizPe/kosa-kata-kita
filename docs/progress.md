@@ -1,0 +1,58 @@
+# Kemajuan Kosa Kata Kita (K3)
+
+## Ekspedisi Kata
+
+- [x] Ikon asli, tombol menu, saldo, panel dan alat bantu bawaan K3 digunakan kembali sesuai arahan terbaru. Perubahan ini menggantikan revisi tombol teks di bagian riwayat.
+- [x] Pasang tiga peta yang mengikuti progres, papan interaktif dan kartu pos per sepuluh level. [Tiga layar aktual](konsep/ekspedisi-live.png) dan [panduan](konsep/README.md).
+- [x] Buka album dari Profil dan sesudah Level 30. Uji simpanan lama, tamu, latihan, akun simulasi dan replay. Keanggotaan album mengikuti progres masing-masing pemain.
+- [x] Periksa layar pendek, panjang dan tablet. 24 tes Flutter lulus dan analisis bersih. [Preview-Ekspedisi.cmd](../Preview-Ekspedisi.cmd) membuka sesi latihan Level 10 di memori. [Preview-K3.cmd](../Preview-K3.cmd) memakai simpanan PC seperti biasa. Paket Windows telah diperiksa terhadap 32 aset.
+- [x] [APK debug](release.md) berisi 32 aset yang cocok. Empat berkas perantara kompilasi yang dibuat pada pengujian ini dibersihkan setelah verifikasi sehingga sekitar 1,17 GiB kembali tersedia. APK dan pratinjau diperiksa ulang. Ruang bebas terakhir 12,15 GiB di C dan 10,29 GiB di D.
+- [ ] Pemeriksaan ADB belum menemukan HP terotorisasi. Uji fisik, pengukuran kinerja dan pengujian server sebenarnya belum dilakukan. Gradle memberi peringatan plugin integration_test meminta NDK 28.2.13676358, sementara APK debug dibangun memakai NDK 27.0.12077973 yang sudah tersedia.
+
+30 Desember 2026 · Azurium Digital Studio · Acuan pengembangan PROMPT.md lengkap.
+
+## Checklist bertahap
+
+- [x] Periksa root beserta berkas tersembunyi. Hanya PROMPT.md, tanpa repositori Git, AGENTS.md lokal atau README awal. Dokumen awal tetap berukuran 20.244 byte.
+- [x] Audit revisi, layar, aksi, aset, animasi, kontrak dan ekonomi. Lihat [matriks migrasi](migration.md), [99 berkas sumber](source-audit.csv) dan [32 aset aktif](assets.md). Tidak mengubah repo sumber, VPS atau produksi.
+- [x] Buat scaffold Android langsung di root, package dan MainActivity K3, ikon adaptif serta splash. Pasang plugin, video dan audio lokal. Pemilik menyatakan distribusi musik diizinkan untuk K3.
+- [x] Port mesin, papan, kata dan bantuan. Jalankan 115 jawaban dalam semua 30 level dengan gesture Flutter. Uji replay, persistensi parsial, inventori latihan, langkah terakhir dan navigasi.
+- [x] Menu, HUD, level, pengaturan, profil, Koleksi, toko revisi, konfirmasi, hasil, Spin Wheel dan Mahkota. Periksa tampilan melalui 28 tangkapan widget di .work/screens. Skala tablet dan viewport tinggi diperbaiki setelah peninjauan.
+- [x] Implementasi klien HTTPS, Google Sign-In, penyimpanan sesi, antrean per akun dan rekonsiliasi. Default terisolasi. Pemilik meminta akun tetap terpisah sampai ada dukungan server. Tidak ada impor save.
+- [x] Implementasi jalur Billing, AdMob, UMP dan SSV dengan pengaman konfigurasi. Uji kebijakan dan fixture lokal. Layanan tetap dinonaktifkan.
+- [x] Format 19 berkas Dart tanpa perubahan, flutter analyze tanpa temuan, 18 tes Flutter lulus, 8 tes backend dan 4 tes sinkronisasi sumber lulus. Lihat [pengujian](testing.md).
+- [x] Bangun dan periksa APK debug, package, versi, tanda tangan, ukuran, SHA-256 dan 32 aset di dalam APK. Informasi ada di [rilis](release.md).
+- [ ] Perangkat fisik atau emulator terotorisasi. ADB kosong. Belum menjalankan integration_test, force-stop, reboot, TalkBack, profiling GPU, frame time, memori dan decoder nyata.
+- [ ] Staging K3 terpisah, dua perangkat, OAuth, provisioning Play Console, verifikasi token package K3, consent, unit iklan khusus dan SSV aktual. Belum ada host atau ID terverifikasi untuk K3. Tidak ada transaksi nyata.
+- [ ] Konfirmasi hak grafis dan video, kebijakan publik, target usia dan upload key lokal. android/key.properties belum tersedia. Tidak ada APK/AAB release atau publikasi.
+
+## Lingkungan dan keputusan
+
+Ruang bebas awal C 11,25 GiB dan D 12,04 GiB. Setelah verifikasi dan pembersihan perantara lokal C sekitar 5,48 GiB dan D 6,82 GiB. Periksa ulang sebelum build besar. Jangan menghapus cache bersama. Cache proyek, Gradle 8.14, Pub, TEMP, TMP dan debug keystore lokal berada di .work. tool/env.ps1 menggunakan Flutter 3.38.10 dan Dart 3.10.9 yang sudah ada, Android SDK C:\Android dan JDK 21. Cache dependensi Gradle lama dipakai dalam mode read-only.
+
+Gradle sempat memulai persiapan NDK 28 untuk plugin JNI, lalu dihentikan. Arsip parsial dan penanda sementara sesi ini dibersihkan, SDK tambahan tidak terpasang. path_provider_android dipatok ke 2.2.22, unduhan SDK otomatis dimatikan dan ANDROID_NDK_HOME diarahkan ke 27.0.12077973. Build debug berhasil dengan peringatan plugin integration_test yang meminta 28.2.13676358. Empat pustaka intermediate debug tanpa stripping dan ZIP distribusi wrapper lokal yang telah diekstrak dibersihkan setelah verifikasi. Tidak ada perubahan pengaturan sistem.
+
+Tes tambahan menemukan penundaan tombol lama terbawa saat berpindah layar. Penundaan kini direset bila aksi tombol berubah. Uji pembelian latihan, level akhir dan spin dari fixture lulus sesudah perbaikan. Pengukuran langsung perangkat tetap diperlukan. Untuk tindak lanjut mulai dari kotak terbuka di atas.
+
+Pada pemeriksaan akhir, ruang bebas C kembali menjadi 7,03 GiB dan D tersisa 6,82 GiB. SHA-256 APK masih cocok dengan catatan rilis. Seluruh 28 PNG hasil pengujian tersedia. ADB masih belum mendeteksi perangkat dan android/key.properties belum tersedia.
+
+## Tindak lanjut pratinjau interaktif
+
+- [x] [Preview-K3.cmd](../Preview-K3.cmd) berhasil membuka jendela Flutter di Windows. Simpanan PC terpisah. Menu, video hasil, klik, input keyboard dan transisi Level 1 ke 2 diuji pada aplikasi yang berjalan. Lihat [hasil uji](testing.md).
+- [x] Tes khusus mouse dan keyboard Flutter ditambahkan. Total terbaru 19 tes lulus dan analisis tanpa temuan. Kedua paket memuat 28 aset yang sesuai. APK Android tetap sama.
+- [x] [Tes-Android-K3.cmd](../Tes-Android-K3.cmd) memverifikasi APK dan mendeteksi kondisi tanpa HP. Belum ada perangkat yang bisa dipasangi APK. Ruang bebas setelah pratinjau sekitar 6,77 GiB di C dan 6,51 GiB di D.
+- [ ] Coba seret dengan mouse fisik, dengarkan audio, lalu uji HP melalui USB. Prioritas berikutnya adalah membuka ulang tanpa internet, menguji sesi setelah force-stop dan reboot, serta mengukur kinerja pada perangkat.
+
+## Revisi tampilan menu dan tombol
+
+- [x] Video menu mempertahankan rasio asli dan satu pemutar. Langit mengisi tepi layar. Kontrol atas dan bawah menyesuaikan area aman. Tombol memakai sorotan bulat atau kapsul dengan fokus keyboard.
+- [x] Bingkai panel mengikuti kontur ilustrasi. Ikon keluar kuning dan aksi berulang dihapus. Akses tamu dan latihan dipusatkan di Profil. Papan memakai tombol Kembali. Label MAIN dan LANJUT di kartu level dihapus. Progres tetap dapat diteruskan.
+- [x] 20 tes Flutter lulus, analisis tanpa temuan, 46 tangkapan widget dan 28 aset Windows terverifikasi. Pratinjau terbaru dibuka melalui Preview-K3.cmd.
+- [x] APK debug sudah diperbarui bersama Ekspedisi Kata. Pemasangan dan uji fisik tetap menunggu HP.
+
+## Riwayat tombol dengan teks dan angka sebelum Ekspedisi Kata
+
+- [x] Sesuai arahan pemilik, semua tombol menggunakan teks atau angka. Flutter menutupi simbol yang menyatu dengan gambar dan video lama. Berkas asli tetap utuh. Ganti foto tersedia saat pemain memiliki Chibi. Indikator bantuan dan ilustrasi hadiah tetap di luar tombol.
+- [x] [Tiga layar Ekspedisi Kata](konsep/ekspedisi-kata.png) dirender ulang. Peta dan kartu pos masih berupa studi visual terpisah dari aplikasi.
+- [x] Tes memeriksa isi tombol, perubahan status Suara dan Musik, serta penggantian foto. Jeda pencegah ketukan ganda tetap 300 milidetik dan menggunakan waktu yang dapat disimulasikan oleh Flutter.
+- [x] 21 tes lulus dalam dua mode pengujian, analisis bersih dan 61 tangkapan widget tersimpan. Paket Windows terbaru cocok dengan 28 aset. Jendela pratinjau berhasil dibuka dan merespons. Ruang bebas setelah verifikasi sekitar 11,92 GiB di C dan 10,46 GiB di D.

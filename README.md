@@ -1,0 +1,1 @@
+Game Android kosa kata kita menggunakan Flutter.

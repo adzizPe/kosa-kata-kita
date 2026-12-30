@@ -1,0 +1,7 @@
+# Atribusi dan lisensi
+
+- Kosa Kata Kita (K3) untuk Azurium Digital Studio. Karya visual, video, referensi aturan dan parameter efek suara bersumber dari proyek Marendal yang ditunjuk pemilik. Rincian ada di assets.md dan source-audit.csv. Verifikasi cakupan hak visual dan video untuk aplikasi mandiri sebelum distribusi.
+- Musik **LINE Rangers - All Menu Theme** disertakan dari berkas lokal yang ditunjuk pengguna. Pengguna mengonfirmasi izin distribusi untuk K3 pada 30 Desember 2026. Arsipkan bukti izin dan ikuti atribusi yang ditentukan pemegang hak. Dokumen lisensi tidak ditinjau di sesi ini.
+- Flutter, Dart, Material Icons dan paket di pubspec.lock mengikuti lisensi masing-masing. Buka Profil, pilih Akun lalu Lisensi perangkat lunak untuk registri lisensi yang dikemas Flutter. Tinjau juga dependensi native Google Play, Mobile Ads, Media3 dan persyaratan SDK sebelum publikasi.
+- Segoe UI untuk tangkapan layar pengujian hanya dimuat dari Windows saat CAPTURE aktif. Berkas font tersebut tidak disalin ke aplikasi.
+- Pratinjau lokal memakai templat runner dan runtime Windows Flutter 3.38.10, video_player_win 3.3.2 (BSD 3-Clause), audioplayers_windows 4.3.1 dan Windows Implementation Libraries 1.0.210803.1. Pemberitahuan lisensi disimpan di paket terkait dalam cache Pub, .work/preview/runtime dan .work/preview/wil/LICENSE. Alat pratinjau Windows tidak termasuk APK. scrcpy dijalankan dari instalasi lokal jika pengguna memilih pencerminan.
