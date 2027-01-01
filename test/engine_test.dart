@@ -62,8 +62,8 @@ void main() {
           expect(submit(w)['status'], 'duplicate');
         }
         expect(p.completed.length, l.id);
-        expect(p.diamonds, 100 + 20 * l.id);
-        expect(p.coins, 5 + l.id ~/ 10 * 5);
+        expect(p.diamonds, 100 + 5 * l.id);
+        expect(p.coins, 5 + l.id ~/ 10 * 3);
       }
     }
     expect(p.unlocked, 500);

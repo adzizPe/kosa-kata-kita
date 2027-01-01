@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart'
 import 'package:url_launcher/url_launcher.dart';
 import 'data/account.dart';
 import 'data/game.dart';
-import 'data/privacy.dart';
 import 'game/engine.dart';
 import 'game/daily.dart';
 import 'game/expedition.dart';
@@ -20,6 +19,8 @@ import 'widgets/art.dart';
 import 'widgets/panel_outline.dart';
 import 'widgets/menu_frame.dart';
 part 'features/scenes.dart';
+part 'features/rewards.dart';
+part 'features/crown.dart';
 part 'features/panels.dart';
 part 'features/expedition.dart';
 part 'features/daily.dart';
@@ -107,10 +108,22 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
   Progress get p => game.p;
   Level get level => game.levels[id - 1];
   late final Sound audio = Sound(widget.media);
-  late final Billing billing = Billing(game, (s) {
+  late final Billing billing = Billing(game, (s, sku) {
+    if (!mounted) return;
     external = false;
     updateAudio();
-    notice(s);
+    refresh();
+    scheduleCrownCheck();
+    if (sku == null) {
+      notice(s);
+      return;
+    }
+    final (kind, label) = switch (sku) {
+      'k3_mahkota' => ('crown', 'Mahkota aktif'),
+      'k3_bebas_48j' => ('adfree', 'Bebas iklan 48 jam'),
+      _ => ('coins', Billing.packs[sku]!.$1),
+    };
+    unawaited(receipt('Pembelian berhasil', kind, label));
   });
   late final Ads ads = Ads(game, refresh);
   String scene = 'menu',
@@ -119,12 +132,16 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
       message = '',
       avatar = 'K',
       destination = 'levels',
-      fromHint = '';
+      fromHint = '',
+      fromShop = '',
+      fromCrown = '',
+      fromPacks = '';
   final name = TextEditingController();
   int id = 1, wheelKey = 0;
   int mapIndex = 0;
   bool newCard = false;
-  String get albumKey => 'seen-cards:${game.sync?.owner ?? game.mode}';
+  String get albumKey =>
+      'seen-cards:${game.online ? game.sync!.owner : game.mode}';
   final _seenCards = <String, int>{};
   bool get unreadCards =>
       Expedition.collected(p) >
@@ -132,7 +149,20 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
         albumKey,
         () => game.store.read(albumKey)?['count'] as int? ?? 0,
       );
-  Timer? spinRefresh;
+  Timer? spinRefresh, crownTimer;
+  void scheduleCrownCheck() {
+    crownTimer?.cancel();
+    final expiry = game.state?['economy']?['crownUntil'] as int? ?? 0;
+    if (!mounted || expiry == 0) return;
+    final left = expiry - game.sync!.now;
+    if (left <= 0) return;
+    crownTimer = Timer(Duration(milliseconds: left + 100), () {
+      if (!mounted) return;
+      refresh();
+      if (foreground && !external && !busy) unawaited(checkServices());
+    });
+  }
+
   static const _reminders = MethodChannel('k3/reminders');
   bool reminder = false;
   bool get androidReminder =>
@@ -191,8 +221,19 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
       updateAudio();
       if (!game.online) guard(game.visit);
       scheduleMidnight();
+      scheduleCrownCheck();
       loadReminder();
       spinRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (foreground &&
+            !busy &&
+            !external &&
+            scene == 'menu' &&
+            (!game.live ||
+                (!crownActive &&
+                    (game.state?['economy']?['crownUntil'] as int? ?? 0) >
+                        game.sync!.now - 600000))) {
+          unawaited(checkServices());
+        }
         final economy = game.state?['economy'];
         if (!foreground ||
             busy ||
@@ -216,8 +257,36 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
       }
       if (widget.media) {
         ads.setup();
+        if (androidReminder) billing.bind();
+        unawaited(checkServices(products: true));
       }
     });
+  }
+
+  bool checking = false;
+  Future<void> checkServices({bool products = false}) async {
+    if (checking || !Account.configured || !widget.media || !androidReminder) {
+      return;
+    }
+    checking = true;
+    refresh();
+    try {
+      await game.connect();
+      if (!mounted) return;
+      ads.preload();
+      if (products || panel == 'crown' || panel == 'packs') {
+        await billing.query().timeout(const Duration(seconds: 15));
+      }
+    } catch (e) {
+      debugPrint('K3 layanan: ${e.runtimeType}');
+      if (['spin', 'crown', 'packs', 'adfree', 'diamonds'].contains(panel)) {
+        notice('Periksa koneksi internet dan Google Play, lalu coba lagi.');
+      }
+    } finally {
+      checking = false;
+      scheduleCrownCheck();
+      refresh();
+    }
   }
 
   void scheduleMidnight() {
@@ -247,6 +316,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
         await game.visit();
       }
       if (mounted) scheduleMidnight();
+      if (!game.online) unawaited(checkServices());
     });
   }
 
@@ -277,7 +347,11 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     lifecycle++;
     foreground = state == AppLifecycleState.resumed;
     if (foreground) unawaited(checkUpdate());
-    if (foreground) loadReminder();
+    if (foreground) {
+      loadReminder();
+      if (widget.media && !ads.ready) ads.setup();
+      if (!external && !busy) unawaited(checkServices());
+    }
     if (!foreground) {
       wheelKey++;
       adDue = false;
@@ -304,6 +378,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     midnight?.cancel();
     name.dispose();
     spinRefresh?.cancel();
+    crownTimer?.cancel();
     billing.close();
     ads.close();
     audio.close();
@@ -373,6 +448,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
       ).index;
     }
     if (target == 'menu' || target == 'levels') ads.preload();
+    if (target == 'menu' && !game.online) unawaited(checkServices());
     scene = target;
     updateAudio();
     panel = '';
@@ -392,6 +468,13 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
       name.text = p.name;
       avatar = p.avatar;
     }
+    if (target == 'shop' &&
+        !products.containsKey(panel) &&
+        !['packs', 'crown'].contains(panel)) {
+      fromShop = panel;
+    }
+    if (target == 'crown') fromCrown = panel;
+    if (target == 'packs') fromPacks = panel;
     if (target == 'hint') fromHint = panel;
     if (target == 'album' && unreadCards) {
       final key = albumKey;
@@ -423,12 +506,19 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
         await game.act();
       });
     }
-    if ((target == 'crown' || target == 'shop' && Billing.approved) &&
-        game.online) {
-      guard(() async {
-        await game.act();
-        await billing.query();
-      });
+    if ([
+      'spin',
+      'crown',
+      'shop',
+      'packs',
+      'hint',
+      'rocketAd',
+      'adfree',
+      'diamonds',
+    ].contains(target)) {
+      unawaited(
+        checkServices(products: target == 'crown' || target == 'packs'),
+      );
     }
   }
 
@@ -458,10 +548,10 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     }
     if (panel.isNotEmpty) {
       open(switch (panel) {
-        'crown' => 'shop',
-        'shop' => 'settings',
+        'crown' => fromCrown,
+        'packs' => fromPacks,
+        'shop' => fromShop,
         'hint' => fromHint,
-        'account' => 'profile',
         _ => products.containsKey(panel) ? 'shop' : '',
       });
     } else if (scene == 'play') {
@@ -562,9 +652,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
     final chapter = Expedition.ofLevel(id);
     newCard = !chapter.earned(before) && chapter.earned(p);
     final reward = result['reward'];
-    cardReward = newCard && (game.practice || game.online) && reward is Json
-        ? reward
-        : null;
+    cardReward = reward is Json ? reward : null;
     adDue =
         foreground &&
         AdPolicy.interstitial(
@@ -659,18 +747,12 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
                 ],
               ),
             ),
-            if (busy && (game.online || external))
-              const Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: LinearProgressIndicator(minHeight: 3, color: gold),
-              ),
             if (message.isNotEmpty)
               Positioned(
                 left: 12,
                 right: 12,
-                bottom: 12 + MediaQuery.paddingOf(context).bottom,
+                bottom:
+                    (showAd ? 100 : 12) + MediaQuery.paddingOf(context).bottom,
                 child: IgnorePointer(
                   child: Semantics(
                     liveRegion: true,

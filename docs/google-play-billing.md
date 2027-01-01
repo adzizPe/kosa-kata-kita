@@ -1,5 +1,17 @@
 # Google Play Billing
 
+## 8.0.6 · Pembayaran Google Play
+
+Lihat [pemeriksaan akun pembeli dan periode tagihan](pembaruan-8.0.6.md). Harga berasal dari Google Play. Paket Mahkota menggunakan k3_mahkota, paket dasar mingguan berulang P1W. Pulihkan pembelian melalui Toko → Beli Koin K. Pengecekan harga Indonesia pada pemasang server hanya membaca katalog.
+
+## Arsip versi uji 8.0.5
+
+Ikuti [panduan pemasangan dan verifikasi](pembaruan-8.0.5.md). K3 menggunakan sesi instalasi acak dan mengikat pesanan ke ID tersamarkan dari server. Aplikasi memuat harga dari Google Play. Mahkota tetap memerlukan base plan mingguan, P1W berulang tanpa promo. Penawaran sekali beli menggunakan harga positif yang diberikan Play.
+
+Server mengonfirmasi transaksi sebelum memberikan hak. Rekonsiliasi berkala menangani langganan dan transaksi yang dibatalkan. Uji pengembalian dana dan perpanjangan dengan penguji lisensi. Profil → Info → Pulihkan pembelian memeriksa kembali transaksi yang masih dimiliki Play untuk instalasi yang sama. Dukungan diperlukan untuk kasus identitas instalasi berbeda. Jangan menjanjikan bahwa koin terpakai dapat dipulihkan.
+
+## Arsip persiapan 8.0.2 dan integrasi awal
+
 Status belum diprovisikan untuk com.games.k3. Pustaka in_app_purchase 3.3.1 dan in_app_purchase_android 0.5.0 memakai Billing Client 8.0.0. Periksa kembali [masa dukungan](https://developer.android.com/google/play/billing/deprecation-faq) dan [integrasi Android](https://developer.android.com/google/play/billing/integrate) sebelum membuat artefak untuk Play.
 
 ## Play Console

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import '../game/engine.dart';
 import 'store.dart';
@@ -16,12 +15,10 @@ typedef Request = Future<Json> Function(String path, [Json? body]);
 
 class Account {
   static const origin = String.fromEnvironment('K3_ORIGIN');
-  static const oauth = String.fromEnvironment('K3_OAUTH_SERVER_ID');
-  static const allowed = bool.fromEnvironment('K3_ACCOUNT_APPROVED');
+  static const allowed = bool.fromEnvironment('K3_DEVICE_APPROVED');
   static bool get configured {
     final uri = Uri.tryParse(origin);
     return allowed &&
-        oauth.endsWith('.apps.googleusercontent.com') &&
         uri != null &&
         uri.scheme == 'https' &&
         uri.host.isNotEmpty &&
@@ -31,14 +28,12 @@ class Account {
   }
 
   static const _session = FlutterSecureStorage();
-  static const _key = 'k3-session-v1';
-  static Future<void>? _init;
+  static const _key = 'k3-install-v1';
   final http.Client _http = http.Client();
   String? _cookie;
-  String? _owner;
   Future<Json> _send(String path, [Json? body]) async {
     if (!configured) {
-      throw const GameError('Layanan akun K3 belum dikonfigurasi.');
+      throw const GameError('Layanan K3 belum dikonfigurasi.');
     }
     final req = http.Request(
       body == null ? 'GET' : 'POST',
@@ -55,16 +50,16 @@ class Account {
           .then(http.Response.fromStream)
           .timeout(const Duration(seconds: 15));
       if (res.statusCode != 200) {
-        if (res.statusCode == 401) await _session.delete(key: _key);
+        if (res.statusCode == 401) _cookie = null;
         throw ApiError(res.statusCode, switch (res.statusCode) {
-          401 => 'Sesi berakhir. Masuk lagi dengan Google.',
-          403 => 'Akses ditolak. Periksa akun dan kepemilikan.',
+          401 => 'Koneksi perlu diperbarui. Coba lagi.',
+          403 => 'Akses ditolak. Periksa kepemilikan produk.',
           409 => 'Status berubah atau saldo belum cukup. Periksa kembali.',
           429 => 'Batas permintaan tercapai. Coba nanti.',
           _ => 'Layanan K3 belum tersedia. Coba lagi.',
         });
       }
-      if (path == 'auth/google') {
+      if (path == 'auth/device') {
         final header = res.headers['set-cookie'] ?? '';
         _cookie = RegExp(
           r'^mpay_session=[A-Za-z0-9_-]{43}(?=;)',
@@ -75,64 +70,33 @@ class Account {
     } on GameError {
       rethrow;
     } catch (_) {
-      throw const ApiError(0, 'Koneksi terputus. Periksa ulang tindakan akun.');
+      throw const ApiError(0, 'Koneksi terputus. Coba lagi.');
     }
   }
 
-  Future<Json> request(String path, [Json? body]) => _send('k3/$path', body);
-  Future<String?> connect({required bool interactive}) async {
-    if (!configured) {
-      throw const GameError(
-        'Login Google untuk K3 belum tersedia. Progres lokal aman.',
-      );
-    }
-    if (interactive) {
-      _init ??= GoogleSignIn.instance.initialize(serverClientId: oauth);
-      await _init;
-      final account = await GoogleSignIn.instance.authenticate();
-      final token = account.authentication.idToken;
-      if (token == null) {
-        throw const GameError('Kredensial Google belum tersedia.');
-      }
-      final user = (await _send('auth/google', {'credential': token}))['user'];
-      if (user['email']?.toString().toLowerCase() !=
-          account.email.toLowerCase()) {
-        throw const GameError('Identitas akun tidak cocok.');
-      }
-      _owner = user['id'] as String;
-    } else {
-      final value = await _session.read(key: _key);
-      if (value == null) return null;
-      final data = jsonDecode(value);
-      _cookie = data['cookie'];
-      _owner = data['owner'];
-    }
-    final state = await request('state');
-    if (state['userId'] != _owner || _owner == null) {
-      throw const GameError('Identitas sesi berubah.');
-    }
-    await _session.write(
-      key: _key,
-      value: jsonEncode({'cookie': _cookie, 'owner': _owner}),
-    );
-    return _owner;
-  }
-
-  Future<void> logout() async {
-    await _session.delete(key: _key);
+  Future<Json> request(String path, [Json? body]) async {
+    if (_cookie == null) await connect();
     try {
-      if (_cookie != null) {
-        await _send('logout', {}).timeout(const Duration(seconds: 3));
-      }
-    } catch (_) {}
-    _cookie = null;
-    _owner = null;
-    if (_init != null) {
-      try {
-        await GoogleSignIn.instance.signOut();
-      } catch (_) {}
+      return await _send('k3/$path', body);
+    } on ApiError catch (e) {
+      if (e.code != 401) rethrow;
+      await connect();
+      return _send('k3/$path', body);
     }
-    _http.close();
+  }
+
+  Future<String> connect() async {
+    var credential = await _session.read(key: _key);
+    if (credential == null) {
+      final random = Random.secure();
+      credential = List.generate(
+        32,
+        (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ).join();
+      await _session.write(key: _key, value: credential);
+    }
+    final result = await _send('auth/device', {'credential': credential});
+    return result['user']['id'] as String;
   }
 
   void close() => _http.close();
@@ -151,13 +115,20 @@ class Sync {
   int get now =>
       (state?['serverNow'] as int? ?? 0) + _clock.elapsedMilliseconds;
   String get key => 'account:$owner';
-  Sync(this.owner, this.store, this.request, this.levels);
+  final bool device;
+  Sync(
+    this.owner,
+    this.store,
+    this.request,
+    this.levels, {
+    this.device = false,
+  });
   bool get pending => store.read(key)?['op'] != null;
   Future<void> _commit(Json next, {Json? pending}) async {
     if (next['protocol'] != 1 ||
         next['userId'] != owner ||
         next['serverNow'] is! int) {
-      throw const GameError('Sesi atau versi akun berbeda.');
+      throw const GameError('Sesi atau versi data berbeda.');
     }
     final p = Progress.restore(levels, {
       ...next['progress'] as Json,
@@ -189,7 +160,7 @@ class Sync {
   }
 
   Future<Json> run([Json? wanted]) async {
-    if (_locked) throw const GameError('Akun masih diproses.');
+    if (_locked) throw const GameError('Tunggu sebentar.');
     _locked = true;
     fresh = false;
     try {
@@ -208,7 +179,7 @@ class Sync {
         await _commit(await request('state'));
         return {};
       }
-      if (state == null) throw const GameError('Sambungkan ulang akun.');
+      if (state == null) throw const GameError('Coba sambungkan ulang.');
       if ((wanted['level'] as int? ?? 0) > 30 &&
           state?['contentVersion'] != contentVersion) {
         throw const GameError(

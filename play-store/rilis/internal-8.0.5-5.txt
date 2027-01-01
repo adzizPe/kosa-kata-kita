@@ -1,0 +1,3 @@
+<id-ID>
+Uji pembaruan tanpa menghapus data K3. Coba bermain tanpa login, buka Toko dan Beli Koin K, lalu periksa spin gratis dan hadiah harian. Coba klaim Mahkota dari menu utama dan pastikan hadiah hanya masuk sekali per hari. Gunakan metode pembayaran uji Google Play dan perangkat uji AdMob. Batalkan jika yang muncul adalah metode pembayaran pribadi.
+</id-ID>

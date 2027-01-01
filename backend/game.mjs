@@ -1,5 +1,12 @@
 import { randomInt } from "node:crypto";
 export const day = 86400000;
+export const chapterCoins = 3, levelDiamonds = 5;
+// A weekly period crossing midnight touches eight calendar dates. Only the
+// first seven have gifts. Short Play test periods still end at expiry.
+export function giftDeadline(expires, grantedAt) {
+  if (expires - grantedAt < 6 * day) return expires;
+  return Math.floor((expires + 25200000) / day) * day - 25200000;
+}
 export function need(ok, status = 409) {
   if (!ok) throw Object.assign(Error("K3"), { status });
 }
@@ -11,12 +18,12 @@ export const catalog = [
   ["chibi", 10000, "diamonds", 1],
 ].map(([id, cost, currency, amount]) => ({ id, cost, currency, amount }));
 export const spinRewards = [
-  ["diamonds", 10, 35],
-  ["diamonds", 25, 25],
-  ["hints", 1, 20],
-  ["rockets", 1, 10],
-  ["coins", 1, 8],
-  ["diamonds", 100, 2],
+  ["diamonds", 10, 9],
+  ["diamonds", 25, 4],
+  ["hints", 1, 46],
+  ["rockets", 1, 36],
+  ["coins", 1, 4],
+  ["diamonds", 100, 1],
 ].map(([kind, amount, weight]) => ({ kind, amount, weight }));
 export const initial = () => ({
   version: 1,
@@ -51,6 +58,35 @@ export function apply(p, op, boards, t) {
   const e = p.economy,
     d = p.daily,
     a = op.action;
+  if (p.device) {
+    // Offline boards never upload balances. Only credit verified chapters in order.
+    if (a === "chapter") {
+      const first = p.chapters * 10;
+      need(
+        op.chapter === p.chapters + 1 &&
+          first < boards.length &&
+          Array.isArray(op.solutions) &&
+          op.solutions.length === 10,
+      );
+      for (let i = 0; i < 10; i++) {
+        const expected = boards[first + i].words,
+          supplied = op.solutions[i];
+        need(
+          Array.isArray(supplied) &&
+            supplied.length === expected.length &&
+            expected.every((word) => supplied.includes(word)),
+        );
+      }
+      p.chapters++;
+      e.coins += chapterCoins;
+      return { ok: true };
+    }
+    need(
+      ["spin", "crown-daily"].includes(a) ||
+        (a === "buy" && ["diamonds", "adfree"].includes(op.product)),
+      400,
+    );
+  }
   if (a === "profile") {
     need(
       typeof op.name === "string" &&
@@ -94,8 +130,9 @@ export function apply(p, op, boards, t) {
     return { claimed: true };
   }
   if (a === "crown-daily") {
-    need(e.crownUntil > t);
-    const today = Math.floor(t / day);
+    need(e.crownUntil > t && (e.crownGiftUntil ?? e.crownUntil) > t);
+    const today = Math.floor((t + 25200000) / day);
+    if (op.claimDay != null) need(op.claimDay === today);
     if (e.lastCrown === today) return { claimed: false };
     e.lastCrown = today;
     e.diamonds += 150;
@@ -104,7 +141,9 @@ export function apply(p, op, boards, t) {
   }
   if (a === "spin") {
     const free = e.freeSpinAt <= t;
-    if (free) e.freeSpinAt = t + day;
+    if (p.device) need(op.free === free);
+    if (free)
+      e.freeSpinAt = (Math.floor((t + 25200000) / day) + 1) * day - 25200000;
     else {
       need(e.coins >= 2);
       e.coins -= 2;
@@ -162,10 +201,10 @@ export function apply(p, op, boards, t) {
   result.complete = run.found.length === words.length;
   if (result.complete && !p.completed.includes(id)) {
     p.completed.push(id);
-    const coins = id % 10 === 0 ? 5 : 0;
+    const coins = id % 10 === 0 ? chapterCoins : 0;
     e.coins += coins;
-    e.diamonds += 20;
-    result.reward = { coins, diamonds: 20 };
+    e.diamonds += levelDiamonds;
+    result.reward = { coins, diamonds: levelDiamonds };
   }
   return result;
 }

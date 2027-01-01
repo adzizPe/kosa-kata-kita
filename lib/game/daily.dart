@@ -93,17 +93,13 @@ class Daily {
 
   int remaining(Prize kind, DateTime now) {
     if (day != wibDay(now)) return 0;
-    if (kind == Prize.diamonds) return limit - watched;
+    if (kind == Prize.diamonds) return 0;
     final cutoff = now.subtract(const Duration(days: 1)).millisecondsSinceEpoch;
     return 20 - boostTimes.where((t) => t > cutoff).length;
   }
 
   Gift? earned(Prize kind, DateTime now, Random random) {
     if (remaining(kind, now) <= 0) return null;
-    if (kind == Prize.diamonds) {
-      watched++;
-      return (kind, 1 + random.nextInt(3));
-    }
     final cutoff = now.subtract(const Duration(days: 1)).millisecondsSinceEpoch;
     boostTimes.removeWhere((t) => t <= cutoff);
     boostTimes.add(now.millisecondsSinceEpoch);

@@ -12,15 +12,10 @@ class Game {
   late Progress p;
   String mode = 'guest';
   bool sound = true, music = true;
-  bool get online => sync != null;
+  bool get online => sync != null && !sync!.device;
   bool get practice => mode == 'practice';
   bool get live => sync?.fresh == true;
   Json? get state => live ? sync!.state : null;
-  String get label => online
-      ? (live ? 'Akun K3' : 'Periksa koneksi')
-      : practice
-      ? 'Latihan lokal'
-      : 'Tamu lokal';
   final DateTime Function() clock;
   Game(this.levels, this.store, {this.clock = DateTime.now}) {
     final prefs = store.read('prefs');
@@ -33,22 +28,30 @@ class Game {
     sync = null;
     final save = store.read(id);
     p = save == null
-        ? Progress(levels, practice: practice)
+        ? Progress(levels, practice: true)
         : Progress.restore(levels, save);
   }
 
-  DateTime get now => online
+  DateTime get now => live
       ? DateTime.fromMillisecondsSinceEpoch(sync!.now, isUtc: true)
       : clock();
   bool get dailySupported => !online || state?['daily'] is Json;
   Future<void> visit() async {
     if (online || wibDay(now) <= p.daily.day) return;
+    if (_writingRewards) await _waitForRewards();
     final next = p.fork();
     next.daily.visit(now);
     await _save(next);
   }
 
   bool _saving = false;
+  bool _writingRewards = false;
+  Future<void> _waitForRewards() async {
+    while (_writingRewards) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
+
   Future<void> _save(Progress next) async {
     if (_saving) throw const GameError('Penyimpanan sedang berlangsung.');
     _saving = true;
@@ -73,6 +76,7 @@ class Game {
       }
       return before;
     }
+    if (_writingRewards) await _waitForRewards();
     final next = p.fork();
     next.daily.visit(now);
     final gift = next.daily.claim(now);
@@ -97,35 +101,77 @@ class Game {
 
   Future<void> preferences() =>
       store.write('prefs', {'mode': mode, 'music': music, 'sound': sound});
-  Future<void> connect({bool interactive = true}) async {
-    final client = Account();
-    try {
-      final owner = await client.connect(interactive: interactive);
-      if (owner == null) {
-        client.close();
-        return;
+  Future<void>? _opening;
+  Future<void> connect() =>
+      _opening ??= _connect().whenComplete(() => _opening = null);
+  Future<void> _connect() async {
+    if (sync == null) {
+      if (!Account.configured) {
+        throw const GameError('Layanan online belum tersedia.');
       }
-      final s = Sync(owner, store, client.request, levels);
-      await s.run();
-      account?.close();
-      account = client;
-      sync = s;
-      p = s.progress!;
-    } catch (_) {
-      client.close();
-      rethrow;
+      final client = Account();
+      try {
+        final owner = await client.connect();
+        sync = Sync(owner, store, client.request, levels, device: true);
+        account = client;
+      } catch (_) {
+        client.close();
+        rethrow;
+      }
     }
+    await act();
   }
 
-  Future<void> logout() async {
-    await account?.logout();
-    account = null;
-    local(mode);
+  Future<void> _tail = Future.value();
+  Future<Json> _remote(Sync s, Json? op) async {
+    final result = await s.run(op);
+    if (!s.device || sync != s) return result;
+    // Credit ten completed boards once. Never accept a client balance.
+    while ((s.state!['progress']['chapters'] as int) < p.chapters) {
+      final chapter = s.state!['progress']['chapters'] as int;
+      final solutions = <List<String>>[];
+      for (int i = chapter * 10 + 1; i <= chapter * 10 + 10; i++) {
+        final run = p.runs[i];
+        final proof = p.proofs['$i'] as List?;
+        final words = proof?.cast<String>() ?? run?.found.toList();
+        if (words == null || words.length != levels[i - 1].words.length) break;
+        solutions.add(words);
+      }
+      if (solutions.length != 10) break;
+      await s.run({
+        'action': 'chapter',
+        'chapter': chapter + 1,
+        'solutions': solutions,
+      });
+    }
+    while (_saving) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    if (sync == s) {
+      final next = p.fork()..deliver(s.state!);
+      _writingRewards = true;
+      try {
+        await _save(next);
+      } finally {
+        _writingRewards = false;
+      }
+    }
+    return result;
   }
 
   Future<Json> act([Json? op]) async {
     final s = sync;
-    if (s != null) {
+    final wallet =
+        op == null ||
+        op['action'] == 'spin' ||
+        op['action'] == 'crown-daily' ||
+        (op['action'] == 'buy' && products[op['product']]?.$3 == 'coins');
+    if (s != null && s.device && wallet) {
+      final job = _tail.then((_) => _remote(s, op));
+      _tail = job.then<void>((_) {}, onError: (Object _) {});
+      return job;
+    }
+    if (s != null && !s.device) {
       try {
         return await s.run(op);
       } finally {
@@ -133,8 +179,12 @@ class Game {
       }
     }
     if (op == null) return {};
+    if (wallet) {
+      throw const GameError('Periksa koneksi internet lalu coba lagi.');
+    }
+    if (_writingRewards) await _waitForRewards();
     final next = p.fork(op['level'] as int?);
-    final result = next.apply(op, practice: practice);
+    final result = next.apply(op, practice: true);
     if (result['status'] != 'invalid' && result['status'] != 'duplicate') {
       await _save(next);
     }
@@ -143,10 +193,7 @@ class Game {
 
   bool available(String id) {
     final product = products[id]!;
-    if (!online) {
-      return practice && id != 'adfree' ||
-          const ['rockets', 'hints'].contains(id);
-    }
+    if (!online && product.$3 == 'diamonds') return true;
     final catalog = state?['catalog'] as List?;
     return catalog?.any(
           (entry) =>

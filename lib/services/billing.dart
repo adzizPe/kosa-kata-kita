@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
@@ -18,8 +19,8 @@ bool eligiblePlan(
     plan == 'mingguan' &&
     offer == null &&
     period == 'P1W' &&
-    currency == 'IDR' &&
-    micros == 29000000000 &&
+    currency.isNotEmpty &&
+    micros >= 10000 &&
     recurring;
 bool canVerify(PurchaseStatus status) =>
     status == PurchaseStatus.restored || status == PurchaseStatus.purchased;
@@ -38,7 +39,8 @@ class Billing {
           true;
   static const approved = bool.fromEnvironment('K3_PLAY_APPROVED');
   final Game game;
-  final void Function(String) notify;
+  final void Function(String, String?) notify;
+  final _reported = <String>{};
   StreamSubscription<List<PurchaseDetails>>? _events;
   Future<void> _queue = Future.value();
   GooglePlayProductDetails? product;
@@ -50,15 +52,16 @@ class Billing {
       game.state?['billing']['ready'] == true &&
       game.state?['billing']['productId'] == 'k3_mahkota';
   void bind() {
-    if (!ready || _events != null) return;
+    if (!approved || _events != null) return;
     _events = InAppPurchase.instance.purchaseStream.listen((events) {
-      final owner = game.sync;
       for (final purchase in events.where(
-        (e) => e.productID == 'k3_mahkota' || offered(e.productID),
+        (e) => e.productID == 'k3_mahkota' || packs.containsKey(e.productID),
       )) {
         _queue = _queue
             .then((_) async {
-              if (owner != game.sync || !ready) return;
+              if (!game.live) await game.connect();
+              final owner = game.sync;
+              if (!ready) throw const GameError('Periksa layanan pembayaran.');
               if (!canVerify(purchase.status)) {
                 finish(switch (purchase.status) {
                   PurchaseStatus.pending => 'Pembayaran tertunda.',
@@ -84,19 +87,34 @@ class Billing {
                 return;
               }
               await game.act();
-              if (owner == game.sync) finish('Status pembelian diperbarui.');
+              if (owner != game.sync) return;
+              final confirmed =
+                  result['granted'] == true &&
+                  result['productId'] == purchase.productID;
+              final purchased =
+                  confirmed &&
+                  purchase.status == PurchaseStatus.purchased &&
+                  _reported.add(
+                    purchase.verificationData.serverVerificationData,
+                  );
+              finish(
+                'Status pembelian diperbarui.',
+                purchased ? purchase.productID : null,
+              );
             })
             .catchError((Object _) {
-              finish('Verifikasi tertunda. Pulihkan transaksi dari profil.');
+              finish(
+                'Verifikasi tertunda. Buka Beli Koin K lalu Pulihkan pembelian.',
+              );
             });
       }
     }, onError: (Object _) => finish('Google Play belum tersedia.'));
   }
 
-  void finish(String message) {
+  void finish(String message, [String? sku]) {
     timeout?.cancel();
     waiting = false;
-    notify(message);
+    notify(message, sku);
   }
 
   Future<void> query() async {
@@ -112,7 +130,10 @@ class Billing {
       ...packs.keys.where(offered),
     });
     if (owner != game.sync || !ready) return;
-    if (result.error != null) return;
+    if (result.error != null) debugPrint('K3 Play ${result.error!.code}');
+    if (result.notFoundIDs.isNotEmpty) {
+      debugPrint('K3 Play produk tidak ditemukan ${result.notFoundIDs}');
+    }
     for (final p
         in result.productDetails.whereType<GooglePlayProductDetails>()) {
       final i = p.subscriptionIndex;
@@ -120,8 +141,8 @@ class Billing {
         final one = p.productDetails.oneTimePurchaseOfferDetails;
         if (offered(p.id) &&
             one != null &&
-            one.priceCurrencyCode == 'IDR' &&
-            one.priceAmountMicros == packs[p.id]!.$2 * 1000000) {
+            one.priceCurrencyCode.isNotEmpty &&
+            one.priceAmountMicros > 0) {
           offers[p.id] = p;
         }
         continue;
@@ -163,7 +184,7 @@ class Billing {
       final store = InAppPurchase.instance;
       timeout = Timer(
         const Duration(minutes: 2),
-        () => finish('Periksa status melalui profil.'),
+        () => finish('Periksa status di Google Play.'),
       );
       if (restore) {
         await store.restorePurchases(applicationUserName: id);

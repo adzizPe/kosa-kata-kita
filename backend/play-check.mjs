@@ -31,7 +31,18 @@ export async function check(token, request = fetch) {
     const options = sub ? data.basePlans : data.purchaseOptions;
     const active = data.productId === id && options?.some(p => p.state === 'ACTIVE' &&
       (sub ? p.basePlanId === 'mingguan' && p.autoRenewingBasePlanType?.billingPeriodDuration === 'P1W' : !!p.buyOption));
-    results.push([id,active?'AKTIF':'PERIKSA OPSI']);
+    const row = [id,active?'AKTIF':'PERIKSA OPSI'];
+    if (sub && active) {
+      const plan = options.find(p=>p.basePlanId==='mingguan');
+      const region = plan.regionalConfigs?.find(r=>r.regionCode==='ID');
+      const price = region?.price;
+      const expected = price?.currencyCode==='IDR' &&
+        Number(price.units)===29000 && !Number(price.nanos ?? 0) &&
+        region.newSubscriberAvailability===true;
+      row.push(expected ? 'Rp29.000 per minggu (ID)' :
+        'PERIKSA harga Rp29.000 per minggu dan ketersediaan pelanggan baru di Indonesia pada Play Console.');
+    }
+    results.push(row);
   }
   return results;
 }

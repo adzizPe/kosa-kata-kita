@@ -60,7 +60,7 @@ void main() {
       final claim = game.claimDaily();
       await expectLater(game.claimDaily(), throwsA(isA<GameError>()));
       expect(await claim, (Prize.diamonds, 3));
-      expect(load().p.diamonds, 3);
+      expect(load().p.diamonds, 103);
       for (int day = 3; day <= 35; day++) {
         time = time.add(const Duration(days: 1));
         await game.visit();
@@ -84,30 +84,32 @@ void main() {
       expect(game.p.diamonds, 100);
     },
   );
-  test('Dua hadiah Diamond per hari dan kuota bantuan bersama Roket', () async {
-    var time = start;
-    final store = Store(null);
-    Game load() => Game(levels, store, clock: () => time);
-    final game = load();
-    for (var i = 0; i < 2; i++) {
-      final gift = await game.localAd(Prize.diamonds);
-      expect(gift.$2, inInclusiveRange(1, 3));
-    }
-    await expectLater(
-      load().localAd(Prize.diamonds),
-      throwsA(isA<GameError>()),
-    );
-    expect(load().p.diamonds, inInclusiveRange(2, 6));
-    for (var i = 0; i < 20; i++) {
-      await game.localAd(i.isEven ? Prize.hints : Prize.rockets);
-    }
-    expect([game.p.hints, game.p.rockets], [13, 10]);
-    time = start.add(const Duration(minutes: 2));
-    await game.localAd(Prize.diamonds);
-    await expectLater(game.localAd(Prize.rockets), throwsA(isA<GameError>()));
-    time = start.add(const Duration(days: 1));
-    expect(await game.localAd(Prize.hints), (Prize.hints, 1));
-  });
+  test(
+    'Tanpa hadiah Diamond dari iklan dan kuota bantuan bersama Roket',
+    () async {
+      var time = start;
+      final store = Store(null);
+      Game load() => Game(levels, store, clock: () => time);
+      final game = load();
+      await expectLater(
+        load().localAd(Prize.diamonds),
+        throwsA(isA<GameError>()),
+      );
+      expect(load().p.diamonds, 100);
+      for (var i = 0; i < 20; i++) {
+        await game.localAd(i.isEven ? Prize.hints : Prize.rockets);
+      }
+      expect([game.p.hints, game.p.rockets], [13, 10]);
+      time = start.add(const Duration(minutes: 2));
+      await expectLater(
+        game.localAd(Prize.diamonds),
+        throwsA(isA<GameError>()),
+      );
+      await expectLater(game.localAd(Prize.rockets), throwsA(isA<GameError>()));
+      time = start.add(const Duration(days: 1));
+      expect(await game.localAd(Prize.hints), (Prize.hints, 1));
+    },
+  );
   test('Akun menunggu server dan menolak hadiah lokal', () async {
     final game = Game(levels, Store(null));
     final server = Progress(levels)..daily.visit(start);
@@ -169,13 +171,9 @@ void main() {
     expect(manifest['version'], contentVersion);
     expect(manifest['levelsSha256'], digest(data));
     expect(Ads.enabled, false);
-    expect(Ads.hasDiamond, true);
-    expect(Ads.diamondId, endsWith('/2023831280'));
     expect(Ads.bannerId, endsWith('/4013213140'));
     expect(Ads.interId, endsWith('/9098018862'));
     expect(Ads.rewardId, endsWith('/6399703339'));
-    expect(Ads.validUnit(''), false);
-    expect(Ads.validUnit('ca-app-pub-3940256099942544/5224354917'), false);
     expect(Sound.menuVolume, greaterThan(Sound.playVolume));
     expect(Sound.effectVolume, greaterThan(Sound.menuVolume));
     expect(Sound.effectPath('word'), 'audio/sfx/correctnew.mp3');

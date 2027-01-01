@@ -1,5 +1,5 @@
 import { OAuth2Client } from "google-auth-library";
-import { createHash, randomBytes, randomInt, verify } from "node:crypto";
+import { createHash, randomBytes, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { billing, publisher } from "./billing.mjs";
 import {
@@ -9,6 +9,7 @@ import {
   day,
   need,
   catalog,
+  giftDeadline,
   spinRewards,
   visit,
 } from "./game.mjs";
@@ -125,10 +126,11 @@ export function api(
     ).get(owner);
     e.coins = wallet.coins;
     e.adUntil = wallet.ad_until;
-    e.crownUntil =
-      sql(
-        "SELECT max(expires) AS expiry FROM play_receipts WHERE owner=? AND sku=?",
-      ).get(owner, "k3_mahkota").expiry ?? 0;
+    const plan = sql(
+      "SELECT expires,granted_at FROM play_receipts WHERE owner=? AND sku=? ORDER BY expires DESC LIMIT 1",
+    ).get(owner, "k3_mahkota");
+    e.crownUntil = plan?.expires ?? 0;
+    e.crownGiftUntil = plan ? giftDeadline(plan.expires, plan.granted_at) : 0;
     visit(p, t);
     return p;
   };
@@ -159,7 +161,7 @@ export function api(
         freeSpin: e.freeSpinAt <= t,
         adFree: e.adUntil > t || e.crownUntil > t,
       },
-      ads: { ready: ads, rewards: ["hints", "rockets", "diamonds"] },
+      ads: { ready: ads, rewards: ["hints", "rockets"] },
       billing: {
         ready: !!play,
         productId: "k3_mahkota",
@@ -167,11 +169,7 @@ export function api(
       },
     };
   }
-  const quota = (p, r) =>
-    need(
-      r === "diamonds" ? p.daily.watched < 2 : p.daily.boostTimes.length < 20,
-      429,
-    );
+  const quota = (p) => need(p.daily.boostTimes.length < 20, 429);
   const rates = new Map();
   const handle = async (req, res) => {
     const [path, query] = req.url.slice("/api/mpay/".length).split("?");
@@ -197,22 +195,37 @@ export function api(
       }
       need(body && typeof body === "object" && !Array.isArray(body), 400);
     }
-    if (path === "auth/google") {
+    if (path === "auth/google" || path === "auth/device") {
       const ip = req.headers["x-forwarded-for"] ?? req.socket.remoteAddress;
       for (const [k, v] of rates) if (v.until < t) rates.delete(k);
       const rate = rates.get(ip) ?? { count: 0, until: t + 60000 };
       rates.set(ip, rate);
       need(++rate.count <= 30, 429);
-      const user = await auth(body.credential);
+      const device = path === "auth/device";
+      if (device)
+        need(
+          typeof body.credential === "string" &&
+            /^[a-f0-9]{64}$/.test(body.credential),
+          400,
+        );
+      const user = device
+        ? { sub: "install:" + body.credential }
+        : await auth(body.credential);
       return tx(() => {
         const subject = sha(user.sub);
-        sql("INSERT OR IGNORE INTO users VALUES(?,?,?)").run(
+        const created = sql("INSERT OR IGNORE INTO users VALUES(?,?,?)").run(
           random(),
           subject,
-          JSON.stringify(initial()),
+          JSON.stringify(
+            device
+              ? { ...initial(), device: true, chapters: 0, hints: 0 }
+              : initial(),
+          ),
         );
         const { id } = sql("SELECT id FROM users WHERE subject=?").get(subject);
         bill.intent(id, "k3_mahkota");
+        if (device && created.changes)
+          sql("UPDATE play_accounts SET coins=5 WHERE owner=?").run(id);
         const cookie = random();
         sql("DELETE FROM sessions WHERE expires<=?").run(t);
         sql("INSERT INTO sessions VALUES(?,?,?)").run(sha(cookie), id, t + day);
@@ -252,11 +265,11 @@ export function api(
             Number(data.timestamp) < ad.created + 3600000,
           403,
         );
+        if (ad.reward === "diamonds") return { ok: true };
         const p = read(ad.owner, t);
         quota(p, ad.reward);
-        if (ad.reward === "diamonds") p.daily.watched++;
-        else p.daily.boostTimes.push(t);
-        credit(p, ad.reward, ad.reward === "diamonds" ? randomInt(1, 4) : 1);
+        p.daily.boostTimes.push(t);
+        credit(p, ad.reward, 1);
         sql("UPDATE adverts SET receipt=? WHERE nonce=?").run(
           data.transaction_id,
           ad.nonce,
@@ -301,13 +314,11 @@ export function api(
     if (path === "k3/ads/start") {
       need(ads, 503);
       const r = body.reward;
-      need(["diamonds", "rockets", "hints"].includes(r), 400);
+      need(["rockets", "hints"].includes(r), 400);
       quota(read(owner, t), r);
       sql("DELETE FROM adverts WHERE created<?").run(t - day);
       const nonce = "k3_" + randomBytes(24).toString("hex");
-      const adUnit =
-        "ca-app-pub-8957974802215246/" +
-        (r === "diamonds" ? "2023831280" : "6399703339");
+      const adUnit = "ca-app-pub-8957974802215246/6399703339";
       sql(
         "INSERT INTO adverts(nonce,owner,reward,unit,created) VALUES(?,?,?,?,?)",
       ).run(nonce, owner, r, adUnit, t);

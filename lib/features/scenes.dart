@@ -7,7 +7,7 @@ extension _Scenes on _UniverseState {
         : art('menu'),
     controls: (s, header, footer) {
       Rect align(Rect rect, {bool bottom = false}) {
-        final y = bottom ? footer : header;
+        final y = bottom ? (footer ?? 1468) - 22 : header;
         return y == null ? rect : rect.shift(Offset(0, y - rect.center.dy));
       }
 
@@ -78,6 +78,18 @@ extension _Scenes on _UniverseState {
             game.dailySupported && p.daily.canClaim(game.now),
           ),
         ),
+        if (crownActive)
+          _FloatingCrown(
+            game: game,
+            scale: s.scale,
+            top: header ?? 135,
+            animate: foreground && panel.isEmpty && !external && !reduced,
+            claim: canClaimCrown,
+            onTap: () {
+              fx();
+              open('crown');
+            },
+          ),
       ];
     },
   );

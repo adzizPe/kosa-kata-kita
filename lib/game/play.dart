@@ -434,11 +434,7 @@ class _WheelState extends State<Wheel> {
                         const Size(1085, 1449),
                         box(144, 655, 120, 120),
                       )
-                    : Sprite(
-                        'bulb',
-                        const Size(780, 1688),
-                        box(647, 1184, 81, 81),
-                      ),
+                    : hintDisc(),
               ),
             ),
           ),

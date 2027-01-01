@@ -1,7 +1,7 @@
 part of '../app.dart';
 
 const panelSizes = <String, Size>{
-  'settings': Size(1010, 1267),
+  'settings': Size(1010, 1441),
   'collection': Size(1085, 1449),
   'profile': Size(1079, 1457),
   'spin': Size(1058, 1486),
@@ -25,7 +25,6 @@ const panelNames = {
   'hints': '06-kata-kunci',
   'chibi': '07-profil-anime-chibi',
 };
-const inactive = 'Paket Mahkota kamu belum aktif. Lakukan pembelian sekarang.';
 const sectors = [
   ('diamonds', 10),
   ('diamonds', 25),
@@ -75,11 +74,11 @@ extension _Panels on _UniverseState {
           child: SizedBox(
             width: width,
             child: Material(
-              color: panel == 'account' ? navy : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: panel == 'account' ? Clip.antiAlias : Clip.none,
-              child: panel == 'account'
-                  ? accountView()
+              color: Colors.transparent,
+              child: panel == 'packs'
+                  ? packsView()
+                  : panel == 'crown'
+                  ? crownView()
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -110,7 +109,6 @@ extension _Panels on _UniverseState {
                               'profile' => profile(s),
                               'spin' => spin(s),
                               'shop' => shop(s),
-                              'crown' => crown(s),
                               'victory' => victory(s),
                               _ => offerView(s),
                             },
@@ -129,32 +127,14 @@ extension _Panels on _UniverseState {
                               ),
                           ];
                         }),
-                        if (panel == 'crown') terms(),
-                        if (panel == 'shop' && billing.ready && !game.practice)
-                          for (final entry in billing.offers.entries)
-                            if (entry.key != 'k3_bebas_48j' ||
-                                (!crownActive &&
-                                    game.state?['economy']?['adFree'] == false))
-                              FilledButton(
-                                onPressed: busy || billing.waiting
-                                    ? null
-                                    : () => purchase(sku: entry.key),
-                                child: Text(
-                                  '${Billing.packs[entry.key]!.$1} · ${entry.value.price}',
-                                ),
-                              ),
-                        if (panel == 'shop' && !game.online)
-                          note(
-                            game.practice
-                                ? 'Latihan lokal • Inventori terpisah dari akun.'
-                                : 'Gunakan Diamond lokal untuk membeli bantuan dan Roket.',
-                          ),
-                        if (panel == 'hint' && !ads.canWatch(Prize.hints))
+                        if (panel == 'hint' &&
+                            !ads.canWatch(Prize.hints) &&
+                            !external)
                           note(adStatus(Prize.hints)),
                         if (products.containsKey(panel) &&
                             !game.available(panel))
                           note(
-                            'Penawaran ini belum tersedia. Diperlukan akun online dan katalog yang sesuai.',
+                            'Periksa koneksi internet untuk menggunakan Koin K.',
                           ),
                       ],
                     ),
@@ -171,21 +151,27 @@ extension _Panels on _UniverseState {
         ? const Size(1010, 1557)
         : const Size(1448, 1086);
     final cut = switch (panel) {
-      'settings' => 1130.0,
+      'settings' => 1110.0,
       'hint' => 675.0,
       'adfree' => 729.0,
       'rockets' => 709.0,
       _ => 690.0,
     };
-    final tail = s.size.height - cut;
+    final spacing = panel == 'settings' ? 174.0 : 0.0;
+    final tail = s.size.height - cut - spacing;
     return Stack(
       children: [
         s.at(
           box(0, 0, source.width, cut),
           Sprite(image, source, box(0, 0, source.width, cut)),
         ),
+        if (spacing > 0)
+          s.at(
+            box(0, cut - 1, source.width, spacing + 2),
+            Sprite(image, source, box(0, 1105, 1010, 6)),
+          ),
         s.at(
-          box(0, cut, source.width, tail),
+          box(0, cut + spacing, source.width, tail),
           Sprite(
             image,
             source,
@@ -224,7 +210,7 @@ extension _Panels on _UniverseState {
       child: fitText(text, color: color, size: size),
     ),
   );
-  Widget buttonLabel(String text) => Center(
+  Widget buttonLabel(String text, {Widget? face}) => Center(
     child: FractionallySizedBox(
       widthFactor: .83,
       heightFactor: .58,
@@ -237,7 +223,7 @@ extension _Panels on _UniverseState {
             colors: [Color(0xff46d700), Color(0xff0d9200)],
           ),
         ),
-        child: Center(child: fitText(text, size: 19)),
+        child: Center(child: face ?? fitText(text, size: 19)),
       ),
     ),
   );
@@ -296,7 +282,7 @@ extension _Panels on _UniverseState {
     return [
       for (final (index, label, enabled) in [
         (0, 'Beranda', true),
-        (1, 'Suara', game.sound),
+        (1, 'SFX', game.sound),
         (2, 'Musik', game.music),
       ])
         s.hit(
@@ -312,13 +298,87 @@ extension _Panels on _UniverseState {
           },
           child: enabled
               ? null
-              : ClipOval(
-                  child: ColoredBox(
-                    color: const Color(0xac061843),
-                    child: Center(child: fitText('Mati', size: 16)),
+              : Center(
+                  child: FractionallySizedBox(
+                    widthFactor: .76,
+                    heightFactor: .76,
+                    child: Transform.rotate(
+                      angle: -pi / 4,
+                      child: Center(
+                        child: FractionallySizedBox(
+                          widthFactor: .94,
+                          heightFactor: .115,
+                          child: DecoratedBox(
+                            decoration: ShapeDecoration(
+                              shape: const StadiumBorder(
+                                side: BorderSide(
+                                  color: Color(0xff441839),
+                                  width: 1.2,
+                                ),
+                              ),
+                              color: const Color(0xffff4545),
+                              shadows: const [
+                                BoxShadow(
+                                  color: Color(0x88031548),
+                                  blurRadius: 2,
+                                  offset: Offset(1, 1),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
         ),
+      s.at(
+        box(406, 542, 198, 56),
+        Stack(
+          fit: StackFit.expand,
+          children: [
+            Sprite(
+              'panel-pengaturan',
+              const Size(1010, 1557),
+              box(610, 542, 32, 56),
+            ),
+            Center(
+              child: FittedBox(
+                child: Text(
+                  'SFX',
+                  style: TextStyle(
+                    fontSize: 47 * s.scale,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                    color: const Color(0xff54280e),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      s.at(
+        box(130, 1118, 750, 65),
+        Center(
+          child: fitText(
+            'Kunci jawaban yang dimiliki  ${p.hints}',
+            size: 16,
+            color: const Color(0xff54280e),
+          ),
+        ),
+      ),
+      s.hit(
+        'Privasi',
+        box(308, 1188, 394, 83),
+        () {
+          fx();
+          _dialog('Privasi', (ctx) => settingsLinks(ctx));
+        },
+        child: Center(
+          child: fitText('Privasi', size: 14, color: const Color(0xff105096)),
+        ),
+      ),
       control(s, 'Toko', box(53, 624, 905, 181), () => open('shop')),
       control(
         s,
@@ -362,23 +422,17 @@ extension _Panels on _UniverseState {
         ),
       ),
     control(s, 'Toko', box(77, 841, 928, 180), () => open('shop')),
-    control(
-      s,
-      'Klaim harian Mahkota',
+    s.hit(
+      'Beli Koin K',
       box(77, 1043, 928, 181),
-      () => guard(() async {
-        if (!game.online) {
-          throw const GameError('Masuk ke akun K3 untuk memeriksa Mahkota.');
-        }
-        await game.act();
-        if (!crownActive) throw const GameError(inactive);
-        final result = await game.act({'action': 'crown-daily'});
-        notice(
-          result['claimed'] == true
-              ? '150 Diamond dan 20 Roket masuk ke akun.'
-              : 'Hadiah hari ini sudah diklaim.',
-        );
-      }),
+      () => open('packs'),
+      child: Center(
+        child: FractionallySizedBox(
+          widthFactor: .91,
+          heightFactor: .75,
+          child: keyFace('Beli Koin K', fontSize: 20),
+        ),
+      ),
     ),
   ];
   Widget photo(String value) => ClipOval(
@@ -427,13 +481,9 @@ extension _Panels on _UniverseState {
       box(65, 937, 950, 168),
       patch('panel-profil', box(200, 1315, 650, 24)),
     ),
-    s.hit('Akun dan penyimpanan', box(126, 962, 355, 125), () {
-      fx();
-      open('account');
-    }, child: keyFace('Akun')),
     s.hit(
       'Album kartu pos',
-      box(507, 962, 443, 125),
+      box(199, 962, 681, 125),
       () {
         fx();
         open('album');
@@ -461,183 +511,60 @@ extension _Panels on _UniverseState {
       }),
     ),
   ];
-  Widget accountView() => Padding(
-    padding: const EdgeInsets.all(16),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                game.label,
-                style: const TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            TextButton(onPressed: () => open(''), child: const Text('Tutup')),
-          ],
-        ),
-        if (!game.online) ...[
-          note(
-            'Tamu dan latihan disimpan terpisah di perangkat. Latihan memiliki saldo sendiri untuk mencoba Roket dan toko. Progres lokal tidak diunggah ke akun.',
-          ),
-          FilledButton.tonal(
-            onPressed: () => guard(() async {
-              game.local(game.practice ? 'guest' : 'practice');
-              await game.preferences();
-              await game.visit();
-              if (mounted) scheduleMidnight();
-              move('menu');
-            }),
-            child: Text(game.practice ? 'Main sebagai tamu' : 'Latihan lokal'),
-          ),
-          if (!Account.configured)
-            note('Login Google untuk K3 belum dikonfigurasi.'),
-          if (Account.configured)
-            FilledButton(
-              onPressed: () => guard(() async {
-                await game.connect();
-                billing.bind();
-                ads.preload();
-                move('menu');
-              }),
-              child: const Text('Masuk dengan Google'),
-            ),
-          if (Account.configured)
-            TextButton(
-              onPressed: () => guard(() async {
-                await game.connect(interactive: false);
-                if (!game.online) {
-                  throw const GameError('Masuk kembali dengan Google.');
-                }
-                billing.bind();
-                ads.preload();
-                move('menu');
-              }),
-              child: const Text('Lanjutkan sesi akun'),
-            ),
-        ] else ...[
-          note(
-            game.sync!.pending
-                ? 'Satu tindakan menunggu konfirmasi.'
-                : 'Progres akun mengikuti server. Progres lokal tetap tersimpan.',
-          ),
-          FilledButton(
-            onPressed: () => guard(() async {
-              await game.act();
-              billing.bind();
-              notice('Progres akun diperbarui.');
-            }),
-            child: const Text('Sinkronkan akun'),
-          ),
-          TextButton(
-            onPressed: () => purchase(restore: true),
-            child: const Text('Pulihkan transaksi Google Play'),
-          ),
-          TextButton(
-            onPressed: () => guard(() async {
-              billing.close();
-              await game.logout();
-              await game.visit();
-              if (mounted) scheduleMidnight();
-              move('menu');
-            }),
-            child: const Text('Keluar akun'),
-          ),
-          TextButton(
-            child: const Text('Hapus akun K3'),
-            onPressed: () async {
-              final yes = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Hapus akun K3?'),
-                  content: const Text(
-                    'Progres online, inventori dan saldo akan dihapus permanen. Progres tamu tetap ada. Batalkan langganan di Google Play terlebih dahulu.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: const Text('Batal'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('Hapus permanen'),
-                    ),
-                  ],
-                ),
+  Widget settingsLinks(BuildContext ctx) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      TextButton(
+        onPressed: () => guard(() async {
+          if (!await launchUrl(
+            Uri.parse('https://k3.azuriumstore.web.id/privacy'),
+            mode: LaunchMode.externalApplication,
+          )) {
+            throw const GameError('Halaman privasi tidak dapat dibuka.');
+          }
+        }),
+        child: const Text('Kebijakan Privasi'),
+      ),
+      if (game.sync?.device == true)
+        TextButton(
+          onPressed: () => guard(() async {
+            final uri = Uri(
+              scheme: 'mailto',
+              path: 'azuriumstudio@gmail.com',
+              query:
+                  'subject=Penghapusan%20data%20K3&body=ID%20K3%20${Uri.encodeComponent(game.sync!.owner)}',
+            );
+            if (!await launchUrl(uri)) {
+              throw const GameError(
+                'Hubungi azuriumstudio@gmail.com untuk penghapusan data.',
               );
-              if (yes != true || !mounted) return;
-              await guard(() async {
-                final key = game.sync!.key;
-                final seen = albumKey;
-                await game.account!.request('delete', {'confirm': true});
-                billing.close();
-                await game.logout();
-                await game.store.erase(key);
-                await game.store.erase(seen);
-                _seenCards.remove(seen);
-                await game.visit();
-                move('menu');
-              });
-            },
-          ),
-        ],
-        TextButton(
-          onPressed: () => showDialog<void>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Kebijakan Privasi'),
-              content: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Kosa Kata Kita (K3) · $privacyDate'),
-                    for (final (title, body) in privacySections) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        title,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      SelectableText(body),
-                    ],
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Tutup'),
-                ),
-              ],
-            ),
-          ),
-          child: const Text('Kebijakan Privasi'),
+            }
+          }),
+          child: const Text('Penghapusan data'),
         ),
-        if (Ads.enabled)
-          TextButton(
-            onPressed: ads.privacy,
-            child: const Text('Privasi iklan'),
-          ),
-        TextButton(
-          onPressed: () => showLicensePage(
-            context: context,
-            applicationName: 'Kosa Kata Kita (K3)',
-            applicationVersion: '8.0.4',
-          ),
-          child: const Text('Lisensi perangkat lunak'),
+      if (ads.privacyRequired)
+        TextButton(onPressed: ads.privacy, child: const Text('Privasi iklan')),
+      TextButton(
+        onPressed: () => showLicensePage(
+          context: context,
+          applicationName: 'Kosa Kata Kita (K3)',
+          applicationVersion: '8.0.6',
         ),
-      ],
-    ),
+        child: const Text('Lisensi'),
+      ),
+      _modalKey('Tutup', () => Navigator.pop(ctx)),
+    ],
   );
   List<Widget> shop(Plane s) => [
     s.at(box(222, 1330, 470, 50), patch('toko-revisi', box(222, 1380, 470, 8))),
     s.at(box(77, 1529, 755, 146), patch('toko-revisi', box(77, 1380, 755, 8))),
     s.at(box(608, 52, 77, 47), field('${p.diamonds}', size: 14)),
     s.at(box(803, 52, 66, 47), field('${p.coins}', size: 14)),
-    s.hit('Kembali ke pengaturan', box(35, 27, 149, 134), back),
+    s.hit(
+      fromShop == 'settings' ? 'Kembali ke pengaturan' : 'Kembali ke Koleksi',
+      box(35, 27, 149, 134),
+      back,
+    ),
     for (final (id, rect) in [
       ('rockets', box(234, 530, 206, 76)),
       ('hints', box(656, 530, 200, 76)),
@@ -652,6 +579,12 @@ extension _Panels on _UniverseState {
         () => open(id),
         overlay: id == 'chibi' && p.chibi ? buttonLabel('Dimiliki') : null,
       ),
+    s.hit(
+      'Beli Koin K',
+      box(104, 1538, 700, 118),
+      () => open('packs'),
+      child: keyFace('Beli Koin K', tone: KeyTone.amber, fontSize: 18),
+    ),
     control(
       s,
       'Lihat Paket Mahkota',
@@ -725,12 +658,23 @@ extension _Panels on _UniverseState {
         s,
         owned ? 'Dimiliki' : 'Beli',
         buy,
-        !owned && game.available(panel)
+        !owned
             ? () => guard(() async {
-                await game.act({'action': 'buy', 'product': panel});
+                if (!game.available(panel)) await game.connect();
+                if (!game.available(panel)) {
+                  throw const GameError(
+                    'Periksa harga di Toko lalu coba lagi.',
+                  );
+                }
+                final product = panel;
+                await game.act({'action': 'buy', 'product': product});
+                if (!mounted) return;
                 open('shop');
-                notice('Item sudah masuk ke inventori.');
-                fx('correct');
+                await receipt(
+                  'Pembelian berhasil',
+                  product,
+                  products[product]!.$1,
+                );
               })
             : null,
         overlay: owned ? buttonLabel('Dimiliki') : null,
@@ -739,7 +683,19 @@ extension _Panels on _UniverseState {
   }
 
   bool get crownActive =>
-      game.live && game.state!['economy']['crownUntil'] > game.sync!.now;
+      game.live &&
+      (game.state?['economy']?['crownUntil'] as int? ?? 0) > game.sync!.now;
+  int get crownGiftEnd =>
+      game.state?['economy']?['crownGiftUntil'] as int? ??
+      game.state?['economy']?['crownUntil'] as int? ??
+      0;
+  bool get giftPeriodOpen => crownActive && game.sync!.now < crownGiftEnd;
+  bool get lastCrownDay =>
+      crownGiftEnd <=
+      (wibDay(game.now) + 1) * Duration.millisecondsPerDay -
+          7 * Duration.millisecondsPerHour;
+  bool get canClaimCrown =>
+      giftPeriodOpen && game.state!['economy']['lastCrown'] != wibDay(game.now);
   bool get canBuy =>
       billing.ready &&
       billing.product != null &&
@@ -759,52 +715,281 @@ extension _Panels on _UniverseState {
           }
         }
       });
-  List<Widget> crown(Plane s) => [
-    s.hit('Kembali ke Toko', box(20, 20, 116, 116), back, child: backIcon()),
-    control(
-      s,
-      'Berlangganan Paket Mahkota',
-      box(138, 1090, 748, 185),
-      canBuy ? purchase : null,
-      overlay: canBuy
-          ? buttonLabel('Berlangganan')
-          : buttonLabel(
-              crownActive
-                  ? 'Mahkota aktif'
-                  : busy
-                  ? 'Memeriksa'
-                  : 'Belum tersedia',
+  Widget framed(Widget child) => Container(
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xff102f94), Color(0xff160955), Color(0xff090e40)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: const Color(0xff7edbff), width: 1.6),
+      boxShadow: const [BoxShadow(color: Color(0x663d71ff), blurRadius: 22)],
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+  Widget shopAction(
+    String title,
+    VoidCallback? tap, {
+    KeyTone tone = KeyTone.green,
+  }) => SizedBox(
+    width: double.infinity,
+    height: 50,
+    child: Press(
+      title,
+      tap,
+      keyFace(title, tone: tap == null ? KeyTone.muted : tone, fontSize: 18),
+    ),
+  );
+  Widget crownView() {
+    final active = crownActive, claim = canClaimCrown;
+    final offer = billing.product;
+    final pending = checking || billing.waiting;
+    final action = active
+        ? (claim
+              ? 'Ambil hadiah'
+              : giftPeriodOpen
+              ? 'Sudah diambil'
+              : 'Periode selesai')
+        : canBuy
+        ? 'Berlangganan'
+        : pending
+        ? 'Memeriksa'
+        : 'Coba lagi';
+    final until = active
+        ? DateTime.fromMillisecondsSinceEpoch(
+            game.state!['economy']['crownUntil'],
+            isUtc: true,
+          ).add(const Duration(hours: 7))
+        : null;
+    final status = active
+        ? 'Aktif hingga ${until!.day}/${until.month}/${until.year}'
+        : canBuy
+        ? '${offer!.price} per minggu'
+        : pending
+        ? 'Memeriksa Google Play'
+        : 'Mahkota mingguan';
+    return framed(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          canvas(
+            const Size(1024, 1070),
+            (s) => [
+              const Sprite(
+                'langgananmahkota',
+                Size(1024, 1536),
+                Rect.fromLTWH(0, 0, 1024, 1070),
+              ),
+              s.hit(
+                fromCrown == 'shop' ? 'Kembali ke Toko' : 'Kembali',
+                box(20, 20, 116, 116),
+                back,
+                child: backIcon(),
+              ),
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, Color(0xff140a55)],
+                      stops: [.976, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 6),
+            child: Column(
+              children: [
+                expeditionText(status, size: 21, color: gold),
+                const SizedBox(height: 6),
+                Text(
+                  active
+                      ? (claim
+                            ? 'Ambil sebelum pukul 00.00 WIB'
+                            : lastCrownDay
+                            ? 'Jatah hadiah minggu ini selesai'
+                            : 'Hadiah berikutnya pukul 00.00 WIB')
+                      : canBuy
+                      ? 'Hadiah harian hangus pukul 00.00 WIB. Langganan diperpanjang setiap minggu hingga dibatalkan di Google Play.'
+                      : pending
+                      ? 'Menghubungkan ke Google Play'
+                      : 'Periksa internet dan pastikan K3 dipasang dari Google Play.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xffdceaff),
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                shopAction(
+                  action,
+                  active
+                      ? claim
+                            ? () => guard(() async {
+                                final result = await game.act({
+                                  'action': 'crown-daily',
+                                  'claimDay': wibDay(game.now),
+                                });
+                                if (result['claimed'] == true) {
+                                  await receipt(
+                                    'Hadiah Mahkota',
+                                    'crown',
+                                    '150 Diamond',
+                                    extra: '20 Roket',
+                                  );
+                                } else {
+                                  notice('Hadiah hari ini sudah diambil.');
+                                }
+                              })
+                            : null
+                      : canBuy
+                      ? purchase
+                      : pending
+                      ? null
+                      : () => checkServices(products: true),
+                ),
+                TextButton(
+                  onPressed: () => guard(() async {
+                    if (!await launchUrl(
+                      Uri.parse(
+                        'https://play.google.com/store/account/subscriptions?sku=k3_mahkota&package=com.games.k3',
+                      ),
+                      mode: LaunchMode.externalApplication,
+                    )) {
+                      throw const GameError('Google Play belum tersedia.');
+                    }
+                  }),
+                  child: const Text(
+                    'Kelola langganan di Google Play',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xfface5ff)),
+                  ),
+                ),
+              ],
             ),
-    ),
-    s.at(
-      box(135, 1307, 750, 102),
-      field(
-        canBuy ? 'Dapat dibatalkan di Google Play' : 'Paket mingguan opsional',
-        size: 16,
-        bg: const Color(0xff210766),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget packsView() => framed(
+    Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              SizedBox.square(
+                dimension: 48,
+                child: Press(
+                  'Kembali',
+                  back,
+                  Padding(padding: const EdgeInsets.all(4), child: backIcon()),
+                ),
+              ),
+              Expanded(child: expeditionText('Paket Koin K', size: 24)),
+              const SizedBox(width: 48),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final entry in Billing.packs.entries)
+            if (entry.key != 'k3_bebas_48j' || (!crownActive && !p.adFree))
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0x99042160),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xff507dd9)),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox.square(
+                          dimension: 42,
+                          child: entry.key == 'k3_bebas_48j'
+                              ? ClipOval(
+                                  child: Sprite(
+                                    'toko-revisi',
+                                    const Size(911, 1726),
+                                    box(489, 664, 157, 157),
+                                  ),
+                                )
+                              : FittedBox(child: currency(true)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                entry.value.$1,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 17,
+                                ),
+                              ),
+                              Text(
+                                billing.offers[entry.key]?.price ??
+                                    (checking
+                                        ? 'Memeriksa harga'
+                                        : 'Harga belum dimuat'),
+                                style: const TextStyle(
+                                  color: gold,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (billing.offered(entry.key) &&
+                        billing.offers.containsKey(entry.key)) ...[
+                      const SizedBox(height: 9),
+                      shopAction(
+                        'Beli',
+                        billing.waiting ? null : () => purchase(sku: entry.key),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          if (!checking &&
+              Billing.packs.keys.any(
+                (sku) =>
+                    !billing.offers.containsKey(sku) &&
+                    (sku != 'k3_bebas_48j' || !p.adFree),
+              ))
+            shopAction(
+              'Muat ulang harga',
+              () => checkServices(products: true),
+              tone: KeyTone.blue,
+            ),
+          if (Billing.approved)
+            TextButton(
+              onPressed: billing.waiting
+                  ? null
+                  : () async {
+                      if (!game.live) await checkServices(products: true);
+                      if (mounted) purchase(restore: true);
+                    },
+              child: const Text('Pulihkan pembelian'),
+            ),
+        ],
       ),
     ),
-  ];
-  Widget terms() => Column(
-    children: [
-      if (!busy && game.live && !crownActive) note(inactive),
-      if (!game.live && !busy)
-        note('Hubungkan akun untuk memeriksa status Mahkota.'),
-      note(
-        '${canBuy ? '${billing.product!.price}/minggu. ' : ''}Langganan opsional, diperpanjang otomatis sampai dibatalkan. Klaim 150 Diamond dan 20 Roket per hari UTC melalui Koleksi. Bebas iklan otomatis.',
-      ),
-      TextButton(
-        onPressed: () => guard(() async {
-          if (!await launchUrl(
-            Uri.parse('https://play.google.com/store/account/subscriptions'),
-            mode: LaunchMode.externalApplication,
-          )) {
-            throw const GameError('Google Play belum tersedia.');
-          }
-        }),
-        child: const Text('Kelola langganan di Google Play'),
-      ),
-    ],
   );
   List<Widget> victory(Plane s) {
     return [
@@ -843,18 +1028,69 @@ extension _Panels on _UniverseState {
         ),
       ),
       s.at(
-        box(189, 774, 702, 190),
+        box(180, 739, 720, 247),
         Column(
           children: [
-            Expanded(flex: 3, child: fitText('Level $id selesai', size: 20)),
-            Expanded(
-              flex: 2,
-              child: fitText(
-                '${level.words.length} kata berhasil ditemukan.',
-                size: 14,
-                bold: false,
+            Expanded(child: fitText('Level $id selesai', size: 21)),
+            if (cardReward?['diamonds'] case final int n when n > 0)
+              Expanded(
+                flex: 2,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Semantics(
+                      label: 'Hadiah $n Diamond',
+                      excludeSemantics: true,
+                      child: TweenAnimationBuilder<double>(
+                        duration: Duration(milliseconds: reduced ? 0 : 480),
+                        curve: Curves.easeOutBack,
+                        tween: Tween(begin: reduced ? 1 : .5, end: 1),
+                        builder: (_, scale, child) =>
+                            Transform.scale(scale: scale, child: child),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 19,
+                            vertical: 4,
+                          ),
+                          decoration: ShapeDecoration(
+                            color: const Color(0xff061b55),
+                            shadows: const [
+                              BoxShadow(
+                                color: Color(0x88599dff),
+                                blurRadius: 11,
+                              ),
+                            ],
+                            shape: const StadiumBorder(
+                              side: BorderSide(color: gold, width: 1.4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _giftPicture('diamonds', 32),
+                              const SizedBox(width: 9),
+                              expeditionText(
+                                '+$n',
+                                size: 24,
+                                color: gold,
+                                weight: FontWeight.w900,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                child: fitText(
+                  '${level.words.length} kata ditemukan',
+                  size: 14,
+                  bold: false,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -872,16 +1108,15 @@ extension _Panels on _UniverseState {
     final free = eco?['freeSpin'] == true;
     final prizes = game.state?['spinRewards'] as List?;
     final available = prizes != null && wheelMatches(prizes);
-    final label = free ? 'Putar Gratis' : 'Putar dengan 2 Koin K';
-    final when = available && !free
-        ? DateTime.fromMillisecondsSinceEpoch(eco['freeSpinAt']).toLocal()
-        : null;
+    final label = free ? 'Putar Gratis' : 'Gunakan 2 Koin K';
     final status = !available
-        ? 'Hubungkan akun K3 untuk memutar roda.'
+        ? (checking
+              ? 'Menyiapkan putaran'
+              : 'Hubungkan internet untuk memutar roda')
         : free
-        ? 'Satu putaran gratis setiap 24 jam.'
-        : 'Gratis lagi ${when.toString().substring(0, 16)}';
-    final reel = box(184, 241, 686, 686),
+        ? 'Satu putaran gratis setiap hari'
+        : 'Gratis lagi pukul 00.00 WIB';
+    final reel = box(190, 254, 670, 662),
         hub = box(445, 502, 164, 164),
         pointer = box(485, 206, 84, 82);
     return [
@@ -892,7 +1127,22 @@ extension _Panels on _UniverseState {
             turns: turns,
             duration: Duration(milliseconds: reduced ? 0 : 3200),
             curve: Curves.easeInOutCubic,
-            child: patch('spin-wheel-revisi', reel),
+            // The printed pointer also touches the green sector. Fill the sliver
+            // with a clean part of that sector so only the fixed pointer remains.
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                patch('spin-wheel-revisi', reel),
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: FractionallySizedBox(
+                    widthFactor: .092,
+                    heightFactor: .054,
+                    child: patch('spin-wheel-revisi', box(470, 265, 23, 24)),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -911,10 +1161,21 @@ extension _Panels on _UniverseState {
       s.at(box(74, 968, 910, 72), field(status, size: 14)),
       control(
         s,
-        available ? label : 'Putar',
+        available ? label : 'Coba lagi',
         box(78, 1048, 900, 190),
-        available ? () => roll(prizes, free) : null,
-        overlay: buttonLabel(available ? label : 'Putar'),
+        available
+            ? () => roll(prizes, free)
+            : checking
+            ? null
+            : () => checkServices(),
+        overlay: buttonLabel(
+          available
+              ? label
+              : checking
+              ? 'Menyiapkan'
+              : 'Coba lagi',
+          face: available && !free ? _spendLabel() : null,
+        ),
       ),
     ];
   }
@@ -932,33 +1193,24 @@ extension _Panels on _UniverseState {
       );
     }
     if (!free) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Putar dengan 2 Koin K?'),
-          content: Text(
-            prizes
-                .map(
-                  (e) =>
-                      '${e['amount']} ${rewardNames[e['kind']]}  ·  ${e['weight']}%',
-                )
-                .join('\n'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Putar'),
-            ),
-          ],
-        ),
-      );
-      if (confirm != true) return;
+      if (p.coins < 2) {
+        throw const GameError(
+          'Butuh 2 Koin K. Putaran gratis kembali pukul 00.00 WIB.',
+        );
+      }
+      final confirm = await confirmSpin(prizes);
+      if (confirm != true ||
+          !mounted ||
+          !foreground ||
+          panel != 'spin' ||
+          updateRequired) {
+        return;
+      }
     }
-    final result = await game.act({'action': 'spin'});
+    final result = await game.act({
+      'action': 'spin',
+      if (game.sync?.device == true) 'free': free,
+    });
     final int index = result['index'];
     if (!mounted) return;
     if (index < 0 ||
@@ -977,8 +1229,11 @@ extension _Panels on _UniverseState {
     }
     if (!mounted) return;
     final prize = result['prize'];
-    fx('correct');
-    notice('Hadiah ${prize['amount']} ${rewardNames[prize['kind']]}');
+    await receipt(
+      'Hadiah putaran',
+      prize['kind'],
+      '${prize['amount']} ${rewardNames[prize['kind']]}',
+    );
   });
 }
 

@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync} from 'node:crypto';
 import {access,check} from './play-check.mjs';
@@ -18,4 +18,16 @@ test('K3 membaca katalog tanpa transaksi dan menolak paket lain',async()=>{
      basePlans:[{state:'ACTIVE',basePlanId:'mingguan',autoRenewingBasePlanType:{billingPeriodDuration:'P1M'}}]});
  });
  assert.deepEqual(result.map(r=>r[1]),['AKTIF','AKTIF','HTTP 403','PERIKSA OPSI']);
+});
+test('Katalog memisahkan harga Indonesia dari periode simulasi Google Play',async()=>{
+  for (const units of ['29000','2900']) {
+    const result=await check('local',async(url)=>{
+      const productId=url.split('/').at(-1);
+      return Response.json({productId,purchaseOptions:[{state:'ACTIVE',buyOption:{}}],
+        basePlans:[{state:'ACTIVE',basePlanId:'mingguan',autoRenewingBasePlanType:{billingPeriodDuration:'P1W'},
+          regionalConfigs:[{regionCode:'ID',price:{currencyCode:'IDR',units},newSubscriberAvailability:true}]}]});
+    });
+    assert.equal(result[3][1],'AKTIF');
+    assert.equal(result[3][2].startsWith('PERIKSA'),units!=='29000');
+  }
 });

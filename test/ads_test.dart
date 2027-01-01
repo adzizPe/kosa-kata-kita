@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:kosa_kata_kita/data/account.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 // Access the plugin's in-memory registry only to simulate native callbacks.
@@ -25,6 +26,10 @@ void main() {
     displayed = 0;
     earn = true;
     available = true;
+    final api = _RewardApi();
+    game.account = api;
+    game.sync = Sync('install', game.store, api.request, levels, device: true);
+    await game.act();
     ads = Ads(game, () {});
     messenger.setMockMethodCallHandler(instanceManager.channel, (call) async {
       final args = call.arguments as Map;
@@ -47,6 +52,7 @@ void main() {
           displayed++;
           if (ad is RewardedAd) {
             if (earn) {
+              api.confirm();
               for (int i = 0; i < 2; i++) {
                 ad.onUserEarnedRewardCallback!(ad, RewardItem(1, 'access'));
               }
@@ -55,6 +61,7 @@ void main() {
           } else if (ad is InterstitialAd) {
             ad.fullScreenContentCallback!.onAdDismissedFullScreenContent!(ad);
           }
+        case 'setServerSideVerificationOptions':
         case 'disposeAd':
           break;
         default:
@@ -65,6 +72,7 @@ void main() {
   });
   tearDown(() {
     ads.close();
+    game.account?.close();
     messenger.setMockMethodCallHandler(instanceManager.channel, null);
   });
   test(
@@ -116,6 +124,73 @@ void main() {
     expect(displayed, 1);
     expect(ads.busy, false);
   });
+}
+
+class _RewardApi extends Account {
+  int hints = 0, rockets = 0;
+  String kind = '';
+  bool done = false;
+  final times = <int>[];
+  void confirm() {
+    if (done) return;
+    done = true;
+    times.add(DateTime.now().millisecondsSinceEpoch);
+    if (kind == 'hints') {
+      hints++;
+    } else {
+      rockets++;
+    }
+  }
+
+  @override
+  Future<Json> request(String path, [Json? body]) async {
+    if (path == 'ads/start') {
+      done = false;
+      kind = body!['reward'];
+      return {
+        'userId': 'install',
+        'nonce': 'k3_${'a' * 48}',
+        'reward': kind,
+        'adUnit': Ads.rewardId,
+      };
+    }
+    if (path == 'ads/cancel') return {};
+    if (path.startsWith('ads/receipt')) {
+      return {'completed': done, 'reward': kind};
+    }
+    final now = DateTime.now();
+    return {
+      'protocol': 1,
+      'serverNow': now.millisecondsSinceEpoch,
+      'userId': 'install',
+      'progress': {
+        'device': true,
+        'chapters': 0,
+        'name': 'P',
+        'version': 1,
+        'completed': [],
+        'runs': {},
+        'hints': hints,
+      },
+      'economy': {
+        'diamonds': 0,
+        'rockets': rockets,
+        'coins': 5,
+        'owned': [],
+        'adUntil': 0,
+        'crownUntil': 0,
+      },
+      'daily':
+          (Daily()
+                ..visit(now)
+                ..boostTimes = times)
+              .toJson(),
+      'ads': {
+        'ready': true,
+        'rewards': ['hints', 'rockets'],
+      },
+    };
+  }
 }
 
 class _NoFill extends LoadAdError {

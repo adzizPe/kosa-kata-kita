@@ -3,10 +3,86 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { api } from "./api.mjs";
 import { createK3 } from "./server.mjs";
-import { initial, apply, visit } from "./game.mjs";
+import { initial, apply, visit, spinRewards, day, giftDeadline } from "./game.mjs";
 const boards = JSON.parse(
   readFileSync(new URL("./boards.json", import.meta.url)),
 );
+test("Spin gratis dan klaim Mahkota mengikuti WIB. Putaran gratis tidak pernah mendebit", () => {
+  const before = Date.UTC(2027, 0, 1, 16, 59, 59),
+    midnight = before + 1000;
+  const p = { ...initial(), device: true, chapters: 0 };
+  const e = p.economy;
+  e.coins = 5;
+  e.crownUntil = before + 7 * day;
+  visit(p, before);
+  const claim = (t) => apply(p, { action: "crown-daily" }, boards, t);
+  const spin = (free, t) => apply(p, { action: "spin", free }, boards, t);
+  assert.equal(
+    spinRewards.reduce((sum, p) => sum + p.weight, 0),
+    100,
+  );
+  assert.deepEqual(
+    spinRewards.map((p) => p.weight),
+    [9, 4, 46, 36, 4, 1],
+  );
+  assert.equal(claim(before).claimed, true);
+  assert.equal(claim(before).claimed, false);
+  assert.equal(e.diamonds, 150);
+  assert.equal(e.rockets, 20);
+  assert.equal(spin(true, before).free, true);
+  assert.equal(e.freeSpinAt, midnight);
+  const balance = e.coins;
+  assert.throws(() => spin(true, before));
+  assert.equal(e.coins, balance);
+  visit(p, midnight);
+  assert.throws(() => spin(false, midnight));
+  assert.equal(e.coins, balance);
+  assert.equal(spin(true, midnight).free, true);
+  assert.equal(claim(midnight).claimed, true);
+  assert.throws(() => claim(e.crownUntil));
+});
+test("Mahkota hanya untuk tujuh tanggal WIB tanpa rapel atau klaim kedelapan", () => {
+  const start = Date.UTC(2027, 0, 1, 7);
+  const p = initial(), e = p.economy;
+  e.crownUntil = start + 7 * day;
+  e.crownGiftUntil = giftDeadline(e.crownUntil, start);
+  const claim = (t, claimDay) => apply(p, {action:"crown-daily",claimDay}, boards, t);
+  const first = Math.floor((start + 25200000)/day);
+  assert.equal(claim(start,first).claimed,true);
+  assert.throws(() => claim(start + day,first));
+  for (let i=2;i<7;i++) assert.equal(claim(start + i*day,first+i).claimed,true);
+  assert.equal(e.rockets, 6*20);
+  assert.equal(e.diamonds, 6*150);
+  assert.throws(() => claim(e.crownUntil-1,first+7));
+  e.crownUntil += 7 * day;
+  e.crownGiftUntil = giftDeadline(e.crownUntil, start);
+  assert.equal(claim(start+7*day,first+7).claimed,true);
+  assert.equal(giftDeadline(start+300000,start),start+300000);
+});
+test("Dompet instalasi menolak saldo kiriman, jawaban ganda dan bab tidak berurutan", () => {
+  const p = { ...initial(), device: true, chapters: 0 };
+  p.economy.coins = 5;
+  const run = (body) => apply(p, body, boards, Date.now());
+  assert.throws(() =>
+    run({ action: "profile", coins: 500, name: "A", avatar: "K" }),
+  );
+  assert.throws(() => run({ action: "daily-login" }));
+  assert.throws(() => run({ action: "buy", product: "diamonds", coins: 500 }));
+  for (let i = 0; i < 50; i++) {
+    const solutions = boards.slice(i * 10, i * 10 + 10).map((b) => b.words);
+    const op = { action: "chapter", chapter: i + 1, solutions };
+    assert.throws(() => run({ ...op, chapter: i + 2 }));
+    assert.throws(() =>
+      run({ ...op, solutions: solutions.map((s) => s.map(() => s[0])) }),
+    );
+    run(op);
+    assert.throws(() => run(op));
+  }
+  assert.equal(p.economy.coins, 155);
+  run({ action: "buy", product: "diamonds" });
+  assert.equal(p.economy.coins, 130);
+  assert.equal(p.economy.diamonds, 1000);
+});
 test("500 level berurutan, hadiah hanya sekali", () => {
   const p = initial();
   visit(p, Date.now());
@@ -22,8 +98,8 @@ test("500 level berurutan, hadiah hanya sekali", () => {
     }
   }
   assert.equal(p.completed.length, 500);
-  assert.equal(p.economy.diamonds, 10000);
-  assert.equal(p.economy.coins, 250);
+  assert.equal(p.economy.diamonds, 2500);
+  assert.equal(p.economy.coins, 150);
 });
 test("akun, hadiah, verifikasi Play simulasi, toko, hapus akun", async (t) => {
   let id, cookie, callback;
@@ -89,20 +165,49 @@ test("akun, hadiah, verifikasi Play simulasi, toko, hapus akun", async (t) => {
   });
   assert.equal(result.state.economy.coins, 5);
   assert.ok(result.state.economy.adFree);
-  for (let i = 0; i < 2; i++) {
-    const ad = await call("k3/ads/start", { reward: "diamonds" });
-    callback = {
-      custom_data: ad.nonce,
-      user_id: ad.userId,
-      ad_unit: "2023831280",
-      transaction_id: "t" + i,
-      timestamp: Date.now(),
-    };
-    await call("k3/admob/ssv?mock");
-    await call("k3/admob/ssv?mock");
-    assert.equal((await call("k3/state")).daily.watched, i + 1);
-  }
-  await call("k3/ads/start", { reward: "diamonds" }, 429);
+  await call("k3/ads/start", { reward: "diamonds" }, 400);
+  const credential = "c".repeat(64);
+  await call("auth/device", { credential: "short" }, 400);
+  const install = await call("auth/device", { credential });
+  const login = await call("auth/device", { credential });
+  assert.equal(login.user.id, install.user.id);
+  const op2 = {
+    action: "spin",
+    free: true,
+    requestKey: "k3:" + "d".repeat(32),
+  };
+  const spin = await call("k3/action", op2);
+  assert.equal(
+    spin.state.economy.coins,
+    5 + (spin.prize.kind === "coins" ? 1 : 0),
+  );
+  assert.equal(spin.state.economy.freeSpin, false);
+  assert.equal((await call("k3/action", op2)).index, spin.index);
+  await call("k3/action", { ...op2, requestKey: "k3:" + "e".repeat(32) }, 409);
+  const chapter = {
+    action: "chapter",
+    chapter: 1,
+    solutions: boards.slice(0, 10).map((b) => b.words),
+    requestKey: "k3:" + "f".repeat(32),
+  };
+  await call("k3/action", { ...chapter, solutions: [] }, 409);
+  assert.equal(
+    (await call("k3/action", chapter)).state.economy.coins,
+    spin.state.economy.coins + 3,
+  );
+  const ad = await call("k3/ads/start", { reward: "hints" });
+  callback = {
+    custom_data: ad.nonce,
+    user_id: ad.userId,
+    ad_unit: "6399703339",
+    transaction_id: "tx",
+    timestamp: Date.now(),
+  };
+  await call("k3/admob/ssv?mock");
+  await call("k3/admob/ssv?mock");
+  const after = await call("k3/state");
+  assert.equal(after.progress.hints, spin.state.progress.hints + 1);
+  assert.equal(after.economy.diamonds, spin.state.economy.diamonds);
   await call("k3/delete", { confirm: true });
   await call("k3/state", undefined, 401);
 });

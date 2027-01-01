@@ -7,6 +7,7 @@ typedef Json = Map<String, dynamic>;
 typedef Point2 = (int, int);
 String keyOf(Point2 p) => '${p.$1},${p.$2}';
 const contentVersion = 2;
+const levelDiamonds = 5, chapterCoins = 3;
 const products = <String, (String, int, String, int)>{
   'rockets': ('5 Roket', 100, 'diamonds', 5),
   'hints': ('10 Kata Kunci', 150, 'diamonds', 10),
@@ -191,6 +192,43 @@ class Progress {
   String name = 'Penjelajah', avatar = 'K';
   bool chibi = false;
   Daily daily = Daily();
+  // Last cumulative deliveries applied to this save, committed with inventory.
+  Json deliveries = {};
+  // Preserve the original solution if the board is replayed before sync.
+  Json proofs = {};
+  int get chapters => completed.length ~/ 10;
+  int get adUntil => deliveries['adUntil'] as int? ?? 0;
+  int get crownUntil => deliveries['crownUntil'] as int? ?? 0;
+  bool get adFree =>
+      max(adUntil, crownUntil) > DateTime.now().millisecondsSinceEpoch;
+  void deliver(Json snapshot) {
+    final economy = snapshot['economy'] as Json;
+    final progress = snapshot['progress'] as Json;
+    if (progress['device'] != true ||
+        (deliveries['id'] != null && deliveries['id'] != snapshot['userId'])) {
+      throw const GameError('Data pembelian berbeda. Hubungi dukungan K3.');
+    }
+    final next = <String, dynamic>{
+      'id': snapshot['userId'],
+      'hints': progress['hints'],
+      for (final key in ['diamonds', 'rockets', 'adUntil', 'crownUntil'])
+        key: economy[key],
+    };
+    int delta(String key) =>
+        (next[key] as int) - (deliveries[key] as int? ?? 0);
+    if (['hints', 'diamonds', 'rockets'].any((k) => delta(k) < 0)) {
+      throw const GameError('Periksa ulang inventori.');
+    }
+    hints += delta('hints');
+    diamonds += delta('diamonds');
+    rockets += delta('rockets');
+    coins =
+        (economy['coins'] as int) +
+        chapterCoins * max(0, chapters - (progress['chapters'] as int));
+    deliveries = next;
+    daily.boostTimes = List<int>.from(snapshot['daily']['boostTimes']);
+  }
+
   void credit(Gift gift) {
     final (kind, n) = gift;
     switch (kind) {
@@ -220,6 +258,8 @@ class Progress {
   Json toJson() => {
     'version': 1,
     'daily': daily.toJson(),
+    'deliveries': deliveries,
+    'proofs': proofs,
     'completed': completed.toList(),
     'runs': {for (final e in runs.entries) e.key.toString(): e.value.toJson()},
     'hints': hints,
@@ -237,6 +277,8 @@ class Progress {
   /// Parsing and validating the full save is needed only on load.
   Progress fork([int? id]) {
     final next = Progress(levels)
+      ..deliveries = deliveries
+      ..proofs = proofs
       ..hints = hints
       ..diamonds = diamonds
       ..coins = coins
@@ -261,6 +303,8 @@ class Progress {
       throw const GameError('Versi progres belum didukung.');
     }
     final p = Progress(levels)..daily = Daily.restore(data['daily'] as Json?);
+    p.proofs = data['proofs'] as Json? ?? {};
+    p.deliveries = data['deliveries'] as Json? ?? {};
     int count(dynamic v) =>
         v is int && v >= 0 ? v : throw const GameError('Data inventori rusak.');
     p.completed.addAll(
@@ -317,7 +361,7 @@ class Progress {
       final String key = op['product'];
       final item = products[key];
       if (item == null || key == 'adfree') {
-        throw const GameError('Perlu akun online.');
+        throw const GameError('Periksa koneksi internet.');
       }
       if (key == 'chibi' && chibi) {
         throw const GameError('Profil sudah dimiliki.');
@@ -343,7 +387,7 @@ class Progress {
       return {'ok': true};
     }
     if (!['start', 'word', 'rocket', 'hint'].contains(action)) {
-      throw const GameError('Perlu akun K3 online.');
+      throw const GameError('Periksa koneksi internet.');
     }
     final int id = op['level'];
     final r = run(id), level = levels[id - 1];
@@ -351,6 +395,9 @@ class Progress {
     switch (action) {
       case 'start':
         if (r.found.length == level.words.length) {
+          if (completed.contains(id) && !proofs.containsKey('$id')) {
+            proofs = {...proofs, '$id': r.found.toList()};
+          }
           runs[id] = Run();
         }
         return {'ok': true};
@@ -389,10 +436,10 @@ class Progress {
     final complete = r.found.length == level.words.length;
     result['complete'] = complete;
     if (complete && completed.add(id) && practice) {
-      final bonus = id % 10 == 0 ? 5 : 0;
-      diamonds += 20;
+      final bonus = id % 10 == 0 ? chapterCoins : 0;
+      diamonds += levelDiamonds;
       coins += bonus;
-      result['reward'] = {'diamonds': 20, 'coins': bonus};
+      result['reward'] = {'diamonds': levelDiamonds, 'coins': bonus};
     }
     return result;
   }

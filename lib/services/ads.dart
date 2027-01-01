@@ -24,12 +24,6 @@ class Ads {
   static const bannerId = 'ca-app-pub-8957974802215246/4013213140';
   static const interId = 'ca-app-pub-8957974802215246/9098018862';
   static const rewardId = 'ca-app-pub-8957974802215246/6399703339';
-  static const diamondId = 'ca-app-pub-8957974802215246/2023831280';
-  static bool validUnit(String id) =>
-      RegExp(r'^ca-app-pub-8957974802215246/\d{10}$').hasMatch(id);
-  static bool get hasDiamond =>
-      validUnit(diamondId) &&
-      !const [bannerId, interId, rewardId].contains(diamondId);
   final Game game;
   final VoidCallback changed;
   Ads(this.game, this.changed);
@@ -39,6 +33,7 @@ class Ads {
   final Stopwatch _sinceReward = Stopwatch();
   bool get automatic {
     if (!ready || disposed) return false;
+    if (game.p.adFree) return false;
     if (!game.online) return true;
     final economy = game.state?['economy'];
     return economy?['adFree'] == false &&
@@ -46,8 +41,7 @@ class Ads {
   }
 
   bool supports(Prize kind) {
-    if (kind == Prize.diamonds && !hasDiamond) return false;
-    if (!game.online) return true;
+    if (kind == Prize.diamonds || !game.live) return false;
     final settings = game.state?['ads'];
     return settings?['ready'] == true &&
         (kind == Prize.hints ||
@@ -62,31 +56,109 @@ class Ads {
       (game.online && !game.dailySupported
           ? kind == Prize.hints
           : game.p.daily.remaining(kind, game.now) > 0);
-  Future<void> setup() async {
-    if (!enabled || disposed) return;
-    ConsentInformation.instance.requestConsentInfoUpdate(
-      ConsentRequestParameters(),
-      () {
-        if (disposed) return;
-        ConsentForm.loadAndShowConsentFormIfRequired((e) {
-          if (e == null) allow();
-        });
-      },
-      (_) {},
-    );
+  Timer? _retry;
+  bool privacyRequired = false;
+  Future<void> updatePrivacy() async {
+    try {
+      final status = await ConsentInformation.instance
+          .getPrivacyOptionsRequirementStatus();
+      if (disposed) return;
+      privacyRequired = status == PrivacyOptionsRequirementStatus.required;
+      changed();
+    } catch (_) {
+      // Keep the last valid decision during a temporary UMP failure.
+    }
   }
 
-  Future<void> allow() async {
+  bool _starting = false, _requesting = false;
+  int _attempt = 0;
+  String status = 'Menyiapkan iklan';
+  static final diagnostics = <String, int>{};
+  static void result(String format, [int? error]) {
+    if (error == null) {
+      diagnostics.remove(format);
+    } else {
+      diagnostics[format] = error;
+    }
+  }
+
+  String get info => [
+    status,
+    for (final e in diagnostics.entries) '\n${e.key} · kode ${e.value}',
+  ].join();
+  void _later(String reason) {
+    if (disposed || ready) return;
+    debugPrint('K3 Ads $reason');
+    status = reason;
+    changed();
+    _retry?.cancel();
+    _retry = Timer(
+      Duration(seconds: [10, 30, 60, 120][_attempt.clamp(0, 3)]),
+      setup,
+    );
+    _attempt++;
+  }
+
+  Future<void> setup() async {
+    if (!enabled || disposed || ready || _requesting) return;
+    _requesting = true;
     try {
-      if (!await ConsentInformation.instance.canRequestAds() || disposed) {
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () {
+          if (disposed) return;
+          ConsentForm.loadAndShowConsentFormIfRequired((e) {
+            unawaited(updatePrivacy());
+            _requesting = false;
+            allow(e?.errorCode);
+          });
+        },
+        (e) {
+          _requesting = false;
+          unawaited(updatePrivacy());
+          allow(e.errorCode);
+        },
+      );
+      // A saved consent decision may already allow ads.
+      await allow();
+    } catch (_) {
+      _requesting = false;
+      _later('Koneksi AdMob tertunda');
+    }
+  }
+
+  Future<void> allow([int? error]) async {
+    if (_starting || ready || disposed) return;
+    var startedHere = false;
+    try {
+      if (!await ConsentInformation.instance.canRequestAds()) {
+        if (!_requesting) {
+          _later(
+            error == null
+                ? 'Periksa privasi iklan'
+                : 'Persetujuan iklan tertunda ($error)',
+          );
+        }
         return;
       }
-      await MobileAds.instance.initialize();
+      if (_starting || ready || disposed) return;
+      startedHere = true;
+      _starting = true;
+      await MobileAds.instance.initialize().timeout(
+        const Duration(seconds: 35),
+      );
       if (disposed) return;
       ready = true;
+      _attempt = 0;
+      _retry?.cancel();
+      status = 'AdMob siap';
       changed();
       preload();
-    } catch (_) {}
+    } catch (_) {
+      _later('AdMob belum tersambung');
+    } finally {
+      if (startedHere) _starting = false;
+    }
   }
 
   Future<void> privacy() async {
@@ -94,9 +166,7 @@ class Ads {
     _inter?.dispose();
     _inter = null;
     changed();
-    await ConsentForm.showPrivacyOptionsForm((e) {
-      if (e == null) allow();
-    });
+    await ConsentForm.showPrivacyOptionsForm((e) => allow(e?.errorCode));
   }
 
   bool get expired =>
@@ -120,11 +190,16 @@ class Ads {
               ad.dispose();
               return;
             }
+            result('Interstisial');
             _inter = ad;
             _loadedAt = game.clock();
           },
-          onAdFailedToLoad: (_) {
+          onAdFailedToLoad: (error) {
+            result('Interstisial', error.code);
+            debugPrint('K3 Ads interstisial ${error.code}');
             loading = false;
+            _retry?.cancel();
+            if (!disposed) _retry = Timer(const Duration(seconds: 60), preload);
           },
         ),
       );
@@ -172,27 +247,26 @@ class Ads {
       throw const GameError('Iklan belum tersedia atau batas harian tercapai.');
     }
     busy = true;
-    final session = game.sync;
+    final session = game.sync!;
     final mode = game.mode;
-    final unit = kind == Prize.diamonds ? diamondId : rewardId;
+    const unit = rewardId;
     final account = game.account;
+    if (account == null) {
+      busy = false;
+      throw const GameError('Periksa koneksi internet.');
+    }
     String? nonce;
     bool shown = false, earned = false;
     RewardedAd? current;
     try {
-      if (session != null) {
-        if (account == null) throw const GameError('Masuk kembali ke akun K3.');
-        final intent = await account.request('ads/start', {
-          'reward': kind.name,
-        });
-        nonce = intent['nonce'];
-        if (intent['adUnit'] != unit ||
-            intent['userId'] != session.owner ||
-            (kind != Prize.hints && intent['reward'] != kind.name) ||
-            nonce == null ||
-            !RegExp(r'^k3_[a-f0-9]{48}$').hasMatch(nonce)) {
-          throw const GameError('Unit atau hadiah iklan belum sesuai.');
-        }
+      final intent = await account.request('ads/start', {'reward': kind.name});
+      nonce = intent['nonce'];
+      if (intent['adUnit'] != unit ||
+          intent['userId'] != session.owner ||
+          intent['reward'] != kind.name ||
+          nonce == null ||
+          !RegExp(r'^k3_[a-f0-9]{48}$').hasMatch(nonce)) {
+        throw const GameError('Unit atau hadiah iklan belum sesuai.');
       }
       final load = Completer<RewardedAd?>();
       await RewardedAd.load(
@@ -203,10 +277,13 @@ class Ads {
             if (!busy || disposed || load.isCompleted) {
               ad.dispose();
             } else {
+              result('Hadiah');
               load.complete(ad);
             }
           },
-          onAdFailedToLoad: (_) {
+          onAdFailedToLoad: (error) {
+            result('Hadiah', error.code);
+            debugPrint('K3 Ads reward ${error.code}');
             if (!load.isCompleted) load.complete(null);
           },
         ),
@@ -219,14 +296,9 @@ class Ads {
         },
       );
       if (ad == null) throw const GameError('Iklan belum tersedia.');
-      if (session != null) {
-        await ad.setServerSideOptions(
-          ServerSideVerificationOptions(
-            userId: session.owner,
-            customData: nonce,
-          ),
-        );
-      }
+      await ad.setServerSideOptions(
+        ServerSideVerificationOptions(userId: session.owner, customData: nonce),
+      );
       if (disposed ||
           session != game.sync ||
           mode != game.mode ||
@@ -260,16 +332,12 @@ class Ads {
       if (disposed || session != game.sync || mode != game.mode) {
         throw const GameError('Sesi telah berubah.');
       }
-      if (session == null) {
-        if (!earned) return 'Iklan belum selesai. Jatah tetap tersedia.';
-        final gift = await game.localAd(kind);
-        return '${gift.$2} ${gift.$1.label} masuk ke inventori lokal.';
-      }
+      if (!earned) return 'Iklan belum selesai. Jatah tetap tersedia.';
       for (int i = 0; i < 4 && session == game.sync; i++) {
-        final receipt = await account!.request('ads/receipt?nonce=$nonce');
+        final receipt = await account.request('ads/receipt?nonce=$nonce');
         if (receipt['completed'] == true && session == game.sync) {
-          if (kind != Prize.hints && receipt['reward'] != kind.name) {
-            throw const GameError('Periksa jenis hadiah pada akun.');
+          if (receipt['reward'] != kind.name) {
+            throw const GameError('Periksa jenis hadiah.');
           }
           await game.act();
           return 'Hadiah ${kind.label} dikonfirmasi server.';
@@ -281,7 +349,7 @@ class Ads {
       current?.dispose();
       busy = false;
       preload();
-      if (!shown && nonce != null && account != null) {
+      if (!shown && nonce != null) {
         try {
           await account.request('ads/cancel', {'nonce': nonce});
         } catch (_) {}
@@ -291,6 +359,7 @@ class Ads {
 
   void close() {
     disposed = true;
+    _retry?.cancel();
     _inter?.dispose();
   }
 }
@@ -305,6 +374,13 @@ class _AdaptiveBannerState extends State<AdaptiveBanner> {
   BannerAd? ad;
   int width = 0;
   bool loaded = false;
+  Timer? retry;
+  void again(int w) {
+    if (!mounted || w != width) return;
+    retry?.cancel();
+    retry = Timer(const Duration(seconds: 45), () => load(w));
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -312,6 +388,7 @@ class _AdaptiveBannerState extends State<AdaptiveBanner> {
     final padding = MediaQuery.viewPaddingOf(context);
     final w = (size.width - padding.horizontal).floor();
     if (width != w) {
+      retry?.cancel();
       width = w;
       ad?.dispose();
       ad = null;
@@ -325,17 +402,28 @@ class _AdaptiveBannerState extends State<AdaptiveBanner> {
     try {
       final size =
           await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(w);
-      if (!mounted || w != width || size == null) return;
+      if (!mounted || w != width) return;
+      if (size == null) {
+        again(w);
+        return;
+      }
       ad = BannerAd(
         size: size,
         adUnitId: Ads.bannerId,
         request: const AdRequest(),
         listener: BannerAdListener(
           onAdLoaded: (a) {
+            Ads.result('Banner');
             if (mounted && ad == a) setState(() => loaded = true);
           },
-          onAdFailedToLoad: (a, _) {
-            if (ad == a) ad = null;
+          onAdFailedToLoad: (a, error) {
+            Ads.result('Banner', error.code);
+            debugPrint('K3 Ads banner ${error.code}');
+            if (ad == a) {
+              ad = null;
+              if (mounted) setState(() => loaded = false);
+              again(w);
+            }
             a.dispose();
           },
         ),
@@ -345,12 +433,14 @@ class _AdaptiveBannerState extends State<AdaptiveBanner> {
       if (mounted && w == width) {
         ad?.dispose();
         ad = null;
+        again(w);
       }
     }
   }
 
   @override
   void dispose() {
+    retry?.cancel();
     ad?.dispose();
     super.dispose();
   }

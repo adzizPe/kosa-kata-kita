@@ -1,0 +1,12 @@
+Kosa Kata Kita (K3) · Azurium Digital Studio
+com.games.k3 · 8.0.5 (5) · minSdk 24 · targetSdk 36
+K3-8.0.5-5.aab · 74969653 byte
+SHA-256 AAB
+4D3779FF7F4B24510FFEAE8121F52E396A5793BB59951E7BD225129143298D2F
+SHA-256 sertifikat unggah
+D0:2B:F4:14:1D:49:2E:AD:3C:B8:65:B1:E1:DC:35:B1:BE:3C:42:71:A9:BA:73:C5:28:7B:5A:93:F5:D6:BC:4A
+
+Pemeriksaan lokal
+bundletool validate dan jarsigner -verify berhasil. Sertifikat cocok dengan sertifikat-upload.pem. Jarsigner memperingatkan tentang sertifikat yang ditandatangani sendiri, tanpa stempel waktu, atribut POSIX dan perbedaan pembacaan urutan manifest ZIP lewat JarInputStream. Konfirmasi penerimaan AAB dengan Play Console.
+Manifest memuat izin penagihan dan ID aplikasi AdMob K3. Ketiga arsitektur memuat alamat server dan ketiga ID unit yang dipakai. ID unit iklan Diamond tidak ditemukan.
+Build selesai dengan peringatan NDK untuk integration_test. Belum diunggah atau diuji melalui Play. Pasang pembaruan backend K3 sebelum pengujian internal. Ikuti docs/pembaruan-8.0.5.md.

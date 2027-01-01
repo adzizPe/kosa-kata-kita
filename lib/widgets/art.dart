@@ -366,6 +366,93 @@ Widget spinDisc() {
   );
 }
 
+// Crop within the original disc, excluding the notification baked into its rim.
+Widget hintDisc() => ColoredBox(
+  color: teal,
+  child: Center(
+    child: FractionallySizedBox(
+      widthFactor: .92,
+      heightFactor: .92,
+      child: ClipOval(
+        child: Sprite('bulb', const Size(780, 1688), box(658, 1195, 59, 59)),
+      ),
+    ),
+  ),
+);
+
+// Use the crown silhouette from the subscription panel without its sky or pedestal.
+class _CrownShape extends CustomClipper<Path> {
+  const _CrownShape();
+  @override
+  Path getClip(Size size) {
+    final path = Path()
+      ..moveTo(372, 687)
+      ..lineTo(367, 653)
+      ..lineTo(364, 638)
+      ..lineTo(352, 621)
+      ..lineTo(352, 600)
+      ..lineTo(341, 562)
+      ..cubicTo(327, 563, 322, 535, 339, 535)
+      ..quadraticBezierTo(356, 535, 354, 555)
+      ..lineTo(362, 562)
+      ..cubicTo(358, 544, 384, 545, 379, 567)
+      ..lineTo(392, 582)
+      ..lineTo(406, 553)
+      ..cubicTo(388, 530, 430, 522, 423, 550)
+      ..lineTo(451, 574)
+      ..lineTo(499, 513)
+      ..quadraticBezierTo(510, 480, 527, 512)
+      ..lineTo(575, 574)
+      ..lineTo(602, 551)
+      ..cubicTo(595, 526, 635, 527, 623, 553)
+      ..lineTo(633, 582)
+      ..lineTo(647, 568)
+      ..cubicTo(641, 548, 667, 542, 662, 563)
+      ..lineTo(672, 556)
+      ..cubicTo(668, 532, 700, 528, 698, 546)
+      ..quadraticBezierTo(695, 561, 685, 563)
+      ..lineTo(673, 600)
+      ..lineTo(673, 621)
+      ..lineTo(662, 638)
+      ..lineTo(657, 655)
+      ..lineTo(652, 687)
+      ..quadraticBezierTo(511, 682, 372, 687)
+      ..close();
+    return path
+        .shift(const Offset(-324, -492))
+        .transform(
+          Matrix4.diagonal3Values(
+            size.width / 376,
+            size.height / 200,
+            1,
+          ).storage,
+        );
+  }
+
+  @override
+  bool shouldReclip(_CrownShape old) => false;
+}
+
+Widget crownArt() => AspectRatio(
+  aspectRatio: 376 / 200,
+  child: ClipPath(
+    clipper: const _CrownShape(),
+    child: const Sprite(
+      'langgananmahkota',
+      Size(1024, 1536),
+      Rect.fromLTWH(324, 492, 376, 200),
+    ),
+  ),
+);
+Widget crownDisc() => DecoratedBox(
+  decoration: BoxDecoration(
+    shape: BoxShape.circle,
+    border: Border.all(color: const Color(0xff83ecff), width: 1.6),
+  ),
+  child: Center(
+    child: FractionallySizedBox(widthFactor: .84, child: crownArt()),
+  ),
+);
 Widget settingsIcon() => menuDisc(box(607, 94, 83, 83));
 Widget backIcon() => const ClipOval(
   child: Sprite(
@@ -386,6 +473,7 @@ enum KeyTone { blue, green, amber, muted }
 
 Widget keyFace(
   String title, {
+  Widget? content,
   KeyTone tone = KeyTone.blue,
   String? detail,
   double fontSize = 15,
@@ -441,43 +529,45 @@ Widget keyFace(
     child: Padding(
       padding: EdgeInsets.symmetric(horizontal: padding, vertical: 3),
       child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w900,
-                  height: 1.15,
-                  color: tone == KeyTone.amber ? navy : Colors.white,
-                  shadows: tone == KeyTone.amber
-                      ? null
-                      : const [
-                          Shadow(
-                            color: Color(0x90001948),
-                            offset: Offset(0, 1),
-                            blurRadius: 2,
-                          ),
-                        ],
-                ),
-              ),
-              if (detail != null)
-                Text(
-                  detail,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: fontSize * .82,
-                    height: 1.2,
-                    fontWeight: FontWeight.w600,
+        child:
+            content ??
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: fontSize,
+                      fontWeight: FontWeight.w900,
+                      height: 1.15,
+                      color: tone == KeyTone.amber ? navy : Colors.white,
+                      shadows: tone == KeyTone.amber
+                          ? null
+                          : const [
+                              Shadow(
+                                color: Color(0x90001948),
+                                offset: Offset(0, 1),
+                                blurRadius: 2,
+                              ),
+                            ],
+                    ),
                   ),
-                ),
-            ],
-          ),
-        ),
+                  if (detail != null)
+                    Text(
+                      detail,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: fontSize * .82,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+            ),
       ),
     ),
   );

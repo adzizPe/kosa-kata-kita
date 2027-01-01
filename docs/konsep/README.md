@@ -16,7 +16,7 @@ Tutup jendela K3 yang lama. Buka [Preview-Ekspedisi.cmd](../../Preview-Ekspedisi
 2. Di contoh Level 10, HAJI dan JAUH sudah ditemukan. HUJAN masih diseret. Hitungan dan bilah progres diperbarui bersamaan setelah jawaban dilepas. Panah kembali membuka konfirmasi keluar. Saldo di dalam ekspedisi hanya menampilkan jumlah. Ketuk saldo di menu untuk masuk ke Koleksi.
 3. Pemain menerima kartu pos otomatis ketika sepuluh level pada satu peta selesai. Buka **Profil** lalu **Album** untuk melihatnya. Album mengikuti data level tiap pemain, termasuk simpanan lama. Kartu tidak memiliki nilai transaksi dan tidak bertambah saat level diulang.
 4. Setelah menyelesaikan Bab 1 sampai 49, tombol hijau membuka level berikutnya. Tombol di Level 500 membuka album. Panah kembali di layar hasil menuju peta yang baru dimainkan. Hasil level biasa memakai video kemenangan asli.
-5. Latihan pada contoh membeli lima Roket dengan 100 Diamond awal lalu menyelesaikan sembilan level. Sebelum Level 10 tersisa 180 Diamond, 5 Koin K, 3 bantuan dan 5 Roket. Sesudah kemenangan pertamanya terdapat 200 Diamond dan 10 Koin K. Mode tamu hanya menerima kartu. Akun mengikuti konfirmasi server.
+5. Dalam contoh versi 8.0.6, pemain menggunakan 100 Diamond awal untuk membeli lima Roket. Setelah sembilan level tersedia 45 Diamond, 5 Koin K, 3 bantuan dan 5 Roket. Penyelesaian pertama Level 10 memberi 5 Diamond dan 3 Koin K, sehingga saldo menjadi 50 Diamond dan 8 Koin K. Server memeriksa jawaban per bab sebelum mengesahkan Koin K.
 
 ## Pemeriksaan visual
 

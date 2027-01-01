@@ -5,11 +5,7 @@ Widget _prizeIcon(Prize kind, double size) => SizedBox.square(
   child: ClipOval(
     child: switch (kind) {
       Prize.diamonds => FittedBox(child: currency(false)),
-      Prize.hints => Sprite(
-        'bulb',
-        const Size(780, 1688),
-        box(647, 1184, 81, 81),
-      ),
+      Prize.hints => hintDisc(),
       Prize.rockets => Sprite(
         'panel-koleksi',
         const Size(1085, 1449),
@@ -181,7 +177,7 @@ class _DayTile extends StatelessWidget {
 extension _DailyRewards on _UniverseState {
   String adStatus(Prize kind) {
     if (!ads.supports(kind)) return 'Hadiah iklan ini belum tersedia.';
-    if (!ads.ready) return 'Iklan belum tersedia. Kamu tetap bisa bermain.';
+    if (!ads.ready) return 'Iklan belum tersedia.';
     if (p.daily.remaining(kind, game.now) == 0) {
       return kind == Prize.diamonds
           ? 'Jatah hari ini habis. Kembali besok.'
@@ -200,7 +196,7 @@ extension _DailyRewards on _UniverseState {
         () => mounted && panel == origin && foreground,
       );
       if (!mounted) return;
-      if (kind != Prize.diamonds) backFromAd(origin);
+      backFromAd(origin);
       notice(message);
     } finally {
       external = false;
@@ -222,7 +218,6 @@ extension _DailyRewards on _UniverseState {
     final daily = p.daily;
     final rocket = panel == 'rocketAd';
     final today = daily.day == wibDay(game.now);
-    final gift = daily.gift(daily.index);
     final ready = game.dailySupported && today;
     final canClaim = ready && !daily.claimed;
     Widget line(String text, {Color color = Colors.white, double size = 13}) =>
@@ -241,7 +236,6 @@ extension _DailyRewards on _UniverseState {
       width: double.infinity,
       child: Press(title, tap, keyFace(title, tone: tone, fontSize: 18)),
     );
-    final remaining = daily.remaining(Prize.diamonds, game.now);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -302,7 +296,7 @@ extension _DailyRewards on _UniverseState {
                   const SizedBox(height: 12),
                   line('Satu Roket membuka satu kata.', size: 16),
                   const SizedBox(height: 14),
-                  if (ads.canWatch(Prize.rockets))
+                  if (ads.canWatch(Prize.rockets) || external)
                     action(
                       'Tonton iklan untuk 1 Roket',
                       () => watch(Prize.rockets),
@@ -313,8 +307,8 @@ extension _DailyRewards on _UniverseState {
                 ] else if (!ready) ...[
                   line(
                     !game.dailySupported
-                        ? 'Hadiah akun belum tersedia.'
-                        : 'Periksa tanggal perangkat atau sambungkan ulang akun.',
+                        ? 'Hadiah belum tersedia.'
+                        : 'Periksa tanggal perangkat.',
                   ),
                 ] else ...[
                   expeditionText(
@@ -337,11 +331,7 @@ extension _DailyRewards on _UniverseState {
                     Row(children: [for (final i in row) _DayTile(daily, i)]),
                   const SizedBox(height: 12),
                   if (canClaim)
-                    action(
-                      'Ambil ${gift.$2} ${gift.$1.label}',
-                      collectToday,
-                      KeyTone.green,
-                    )
+                    action('Ambil', collectToday, KeyTone.green)
                   else
                     SizedBox(
                       height: 46,
@@ -376,41 +366,6 @@ extension _DailyRewards on _UniverseState {
                       value: reminder,
                       onChanged: (_) => toggleReminder(),
                     ),
-                  if (ads.supports(Prize.diamonds) && Ads.enabled) ...[
-                    const Divider(height: 24, color: Color(0xff335f98)),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _prizeIcon(Prize.diamonds, 28),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: expeditionText(
-                            'Diamond Kuning',
-                            size: 18,
-                            color: gold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    line(
-                      'Setiap iklan selesai memberi 1, 2, atau 3 Diamond secara acak dengan peluang sama.',
-                    ),
-                    const SizedBox(height: 8),
-                    if (ads.canWatch(Prize.diamonds))
-                      action(
-                        'Tonton iklan',
-                        () => watch(Prize.diamonds),
-                        KeyTone.blue,
-                      )
-                    else
-                      line(adStatus(Prize.diamonds), color: _mint),
-                    if (remaining > 0)
-                      line(
-                        'Tersisa $remaining dari 2 kesempatan hari ini',
-                        color: _mint,
-                      ),
-                  ],
                 ],
               ],
             ),

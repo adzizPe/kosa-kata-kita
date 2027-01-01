@@ -1,0 +1,3 @@
+<id-ID>
+Selesaikan level baru untuk mendapatkan 5 Diamond. Tuntaskan satu bab untuk mendapatkan 3 Koin K. Hadiah putaran dan hasil pembelian kini tampil di tengah layar. Pelanggan Mahkota bisa menggeser ikon Mahkota di menu utama dan mengambil hadiah setiap hari sebelum pukul 00.00 WIB. Pengaturan suara dan tampilan Profil juga lebih ringkas.
+</id-ID>

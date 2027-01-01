@@ -101,6 +101,22 @@ Future<void> shot(WidgetTester t, String id) async {
     if (id == '390-bab50') {
       await expeditionPreview(dir, ['bab2', 'bab50', 'harian'], 'bab-harian');
     }
+    if (id == '806-confirm') {
+      await expeditionPreview(
+        dir,
+        ['806-spend', '806-confirm', '806-spin-gift'],
+        'spin-806',
+        prefix: '',
+      );
+    }
+    if (id == '806-settings') {
+      await expeditionPreview(
+        dir,
+        ['806-menu', '806-mahkota', '806-spin'],
+        'menu-806',
+        prefix: '',
+      );
+    }
     if (id == '390-diambil') {
       await expeditionPreview(dir, ['absen', 'harian', 'diambil'], 'absen');
     }
@@ -111,14 +127,15 @@ Future<void> shot(WidgetTester t, String id) async {
 Future<void> expeditionPreview(
   Directory dir,
   List<String> names,
-  String output,
-) async {
+  String output, {
+  String prefix = '390-',
+}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   canvas.drawColor(const Color(0xff030d28), BlendMode.src);
   for (final (i, name) in names.indexed) {
     final codec = await ui.instantiateImageCodec(
-      File('${dir.path}/390-$name.png').readAsBytesSync(),
+      File('${dir.path}/$prefix$name.png').readAsBytesSync(),
     );
     final frame = await codec.getNextFrame();
     canvas.drawImage(frame.image, Offset(14 + i * 404.0, 14), Paint());
@@ -304,15 +321,15 @@ void main() {
           ),
         );
         await t.pumpAndSettle();
-        expect(button('Akun dan penyimpanan'), findsNothing);
+        expect(button('Info dan privasi'), findsNothing);
         for (final label in [
           'Pengaturan',
           'Roda hadiah',
           'Hadiah harian',
           'Profil',
           'Mulai',
-          'Diamond, 0',
-          'Koin K, 0',
+          'Diamond, 100',
+          'Koin K, 5',
         ]) {
           final target = button(label);
           expect(target, findsOneWidget);
@@ -362,26 +379,25 @@ void main() {
       if (prefix == 390 || prefix == 320) {
         await touch(t, 'Profil');
         await shot(t, '$prefix-profil');
-        await touch(t, 'Akun dan penyimpanan');
-        await shot(t, '$prefix-akun');
-        await t.binding.handlePopRoute();
-        await t.pumpAndSettle();
+        expect(button('Info dan privasi'), findsNothing);
+        expect(find.text('Info'), findsNothing);
         await t.enterText(find.byType(TextField), 'Awan');
         await touch(t, 'Simpan');
         expect(game.p.name, 'Awan');
         await touch(t, 'Roda hadiah');
         await shot(t, '$prefix-spin');
         await touch(t, 'Tutup');
-        await touch(t, 'Diamond, 0');
+        await touch(t, 'Diamond, 100');
         await shot(t, '$prefix-koleksi');
         await touch(t, 'Tutup');
         await touch(t, 'Pengaturan');
         await shot(t, '$prefix-settings');
-        await touch(t, 'Suara aktif');
+        await touch(t, 'SFX aktif');
         expect(game.sound, false);
-        expect(button('Suara mati'), findsOneWidget);
+        expect(button('SFX mati'), findsOneWidget);
         await touch(t, 'Musik aktif');
         expect(game.music, false);
+        expect(find.text('Mati'), findsNothing);
         await shot(t, '$prefix-senyap');
         await touch(t, 'Musik mati');
         expect(game.music, true);
@@ -390,6 +406,9 @@ void main() {
         await touch(t, 'Kembali ke pengaturan');
         await touch(t, 'Toko');
         await shot(t, '$prefix-shop');
+        await touch(t, 'Beli Koin K');
+        await shot(t, '$prefix-packs');
+        await touch(t, 'Kembali');
         for (final MapEntry(key: product, value: item) in products.entries) {
           await touch(t, 'Beli ${item.$1}');
           await shot(t, '$prefix-${product == 'rockets' ? 'roket' : product}');
@@ -433,6 +452,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 600));
       await t.pumpAndSettle();
       expect(game.p.unlocked, 2);
+      expect(find.text('+5'), findsOneWidget);
       await shot(t, '$prefix-victory');
       await touch(t, 'Klik selanjutnya');
       expect(find.text('Level 2'), findsOneWidget);
@@ -459,14 +479,14 @@ void main() {
         final game = await expeditionPreviewGame(levels);
         final store = game.store;
         expect(store.directory, isNull);
-        expect([game.p.diamonds, game.p.coins, game.p.rockets], [180, 5, 5]);
+        expect([game.p.diamonds, game.p.coins, game.p.rockets], [45, 5, 5]);
         await t.pumpWidget(
           RepaintBoundary(key: boundary, child: K3App(game, media: false)),
         );
         await t.pumpAndSettle();
         await touch(t, 'Mulai');
         expect(find.text('9 dari 10 level selesai'), findsOneWidget);
-        expect(button('Diamond, 180'), findsNothing);
+        expect(button('Diamond, 45'), findsNothing);
         expect(find.byType(Sprite), findsAtLeastNWidgets(4));
         await shot(t, '$width-teluk');
         await touch(t, 'Level 10');
@@ -485,11 +505,11 @@ void main() {
         await t.pump(const Duration(milliseconds: 600));
         await t.pumpAndSettle();
         expect(find.text('Kartu pos baru!'), findsOneWidget);
-        expect(find.text('+20'), findsOneWidget);
+        expect(find.text('+3'), findsOneWidget);
         expect(find.text('+5'), findsOneWidget);
         expect(
           [game.p.diamonds, game.p.coins, Expedition.collected(game.p)],
-          [200, 10, 1],
+          [50, 8, 1],
         );
         await shot(t, '$width-paus');
         await touch(t, 'Mainkan Level 11');
@@ -515,7 +535,7 @@ void main() {
         expect(find.text('Kartu pos baru!'), findsNothing);
         expect(
           [game.p.diamonds, game.p.coins, Expedition.collected(game.p)],
-          [200, 10, 1],
+          [50, 8, 1],
         );
         await touch(t, 'Pilih Level');
         expect(find.text('Teluk Bintang'), findsOneWidget);
@@ -610,64 +630,153 @@ void main() {
     expect(game.p.avatar, 'K');
     await t.pumpWidget(const SizedBox());
   });
-  testWidgets(
-    'Latihan, pembelian satu kali, roket, level akhir dan akun tamu tetap utuh',
-    (t) async {
-      t.view.devicePixelRatio = 1;
-      t.view.physicalSize = const Size(390, 844);
-      addTearDown(t.view.reset);
-      final game = Game(levels, Store(null));
-      await t.pumpWidget(
-        RepaintBoundary(key: boundary, child: K3App(game, media: false)),
-      );
-      await t.pumpAndSettle();
-      await touch(t, 'Profil');
-      await touch(t, 'Akun dan penyimpanan');
-      await t.tap(find.text('Latihan lokal'));
-      await t.pumpAndSettle();
-      expect(game.practice, true);
-      await touch(t, 'Pengaturan');
-      await touch(t, 'Toko');
-      await touch(t, 'Beli 5 Roket');
-      await touch(t, 'Beli');
-      expect([game.p.diamonds, game.p.rockets], [0, 5]);
-      await touch(t, 'Kembali ke pengaturan');
-      await touch(t, 'Tutup');
-      await touch(t, 'Mulai');
-      await touch(t, 'Level 1');
-      await touch(t, 'Roket, 5');
-      expect(game.p.run(1).found, {'LAUT'});
-      await touch(t, 'Kembali ke daftar level');
-      await touch(t, 'Lanjut keluar');
-      await touch(t, 'Beranda');
-      await touch(t, 'Profil');
-      await touch(t, 'Akun dan penyimpanan');
-      await t.tap(find.text('Main sebagai tamu'));
-      await t.pumpAndSettle();
-      expect(game.p.run(1).found, isEmpty);
-      expect(game.p.rockets, 0);
-      game.p.completed.addAll(List.generate(499, (i) => i + 1));
-      game.p.rockets = levels.last.words.length;
-      await touch(t, 'Mulai');
-      await shot(t, '390-pulau');
-      await touch(t, 'Level 500');
-      for (int count = levels.last.words.length; count > 0; count--) {
-        await touch(t, 'Roket, $count');
-      }
-      expect(game.p.completed.length, 500);
-      expect(button('Pilih Level'), findsNothing);
-      expect(find.textContaining('Level 501'), findsNothing);
-      expect(find.textContaining('HADIAH'), findsNothing);
-      await shot(t, '390-penyu');
-      await touch(t, 'Lihat album');
-      await shot(t, '390-lengkap');
-      expect(find.text('50 dari 50 kartu pos'), findsOneWidget);
-      await t.binding.handlePopRoute();
-      await t.pumpAndSettle();
-      expect(find.text('Ujung Samudra'), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-    },
-  );
+  testWidgets('Mahkota tanpa login menampilkan tanda klaim sekali per hari', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    addTearDown(t.view.reset);
+    final game = Game(levels, Store(null));
+    final time = DateTime.utc(2027, 1, 1, 9);
+    var claimed = false;
+    final server = Progress(levels)
+      ..hints = 0
+      ..coins = 5
+      ..daily.visit(time);
+    Json sample() => {
+      'protocol': 1,
+      'userId': 'install',
+      'serverNow': time.millisecondsSinceEpoch,
+      'progress': {...server.toJson(), 'device': true, 'chapters': 0},
+      'daily': server.daily.toJson(),
+      'economy': {
+        ...server.toJson()['economy'] as Json,
+        'adUntil': 0,
+        'freeSpin': true,
+        'crownUntil': time.add(const Duration(days: 7)).millisecondsSinceEpoch,
+        if (claimed) 'lastCrown': server.daily.day,
+      },
+      'spinRewards': [
+        for (final (i, s) in sectors.indexed)
+          {
+            'amount': s.$2,
+            'kind': s.$1,
+            'weight': [9, 4, 46, 36, 4, 1][i],
+          },
+      ],
+    };
+    game.sync = Sync(
+      'install',
+      game.store,
+      (path, [op]) async {
+        if (path == 'state') return sample();
+        expect(op?['action'], 'crown-daily');
+        expect(claimed, false);
+        claimed = true;
+        server.diamonds += 150;
+        server.rockets += 20;
+        return {'claimed': true, 'state': sample()};
+      },
+      levels,
+      device: true,
+    );
+    await game.act();
+    await t.pumpWidget(
+      RepaintBoundary(key: boundary, child: K3App(game, media: false)),
+    );
+    await t.pumpAndSettle();
+    await shot(t, '806-menu');
+    expect(find.byKey(const ValueKey('badge-crown')), findsOneWidget);
+    final crown = button('Mahkota mingguan');
+    final initial = t.getCenter(crown);
+    await t.drag(crown, const Offset(310, 100));
+    await t.pumpAndSettle();
+    expect(t.getCenter(crown).dx, greaterThan(initial.dx + 180));
+    expect(game.store.read('crown-position'), isNotNull);
+    await shot(t, '806-drag');
+    await touch(t, 'Mahkota mingguan');
+    await shot(t, '806-mahkota');
+    await touch(t, 'Ambil hadiah');
+    expect(find.text('Hadiah Mahkota'), findsOneWidget);
+    await shot(t, '806-crown-gift');
+    await touch(t, 'Oke');
+    expect(find.byKey(const ValueKey('badge-crown')), findsNothing);
+    expect([game.p.diamonds, game.p.rockets], [250, 20]);
+    await touch(t, 'Kembali');
+    await touch(t, 'Roda hadiah');
+    await shot(t, '806-spin');
+    await touch(t, 'Tutup');
+    await touch(t, 'Pengaturan');
+    await shot(t, '806-settings');
+    await touch(t, 'Tutup');
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(K3App(game, media: false));
+    await t.pumpAndSettle();
+    expect(t.getCenter(crown).dx, greaterThan(initial.dx + 180));
+    game.sync!.state!['economy']['crownUntil'] = 0;
+    await touch(t, 'Pengaturan');
+    await touch(t, 'Tutup');
+    expect(crown, findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('Pembelian, roket, level akhir dan progres tanpa login', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 844);
+    addTearDown(t.view.reset);
+    final game = Game(levels, Store(null));
+    await t.pumpWidget(
+      RepaintBoundary(key: boundary, child: K3App(game, media: false)),
+    );
+    await t.pumpAndSettle();
+    expect(button('Mahkota mingguan'), findsNothing);
+    await shot(t, '806-default');
+    await touch(t, 'Pengaturan');
+    await touch(t, 'Toko');
+    await touch(t, 'Beli 5 Roket');
+    await touch(t, 'Beli');
+    expect([game.p.diamonds, game.p.rockets], [0, 5]);
+    expect(find.text('Pembelian berhasil'), findsOneWidget);
+    expect(find.text('5 Roket'), findsOneWidget);
+    await shot(t, '806-purchase');
+    await touch(t, 'Oke');
+    await touch(t, 'Kembali ke pengaturan');
+    await touch(t, 'Tutup');
+    await touch(t, 'Mulai');
+    await touch(t, 'Level 1');
+    await touch(t, 'Roket, 5');
+    expect(game.p.run(1).found, {'LAUT'});
+    await touch(t, 'Kembali ke daftar level');
+    await touch(t, 'Lanjut keluar');
+    await touch(t, 'Beranda');
+    await touch(t, 'Profil');
+    expect(button('Info dan privasi'), findsNothing);
+    expect(find.textContaining('tamu'), findsNothing);
+    await touch(t, 'Tutup');
+    expect(game.p.run(1).found, {'LAUT'});
+    expect(game.p.rockets, 4);
+    game.p.completed.addAll(List.generate(499, (i) => i + 1));
+    game.p.rockets = levels.last.words.length;
+    await touch(t, 'Mulai');
+    await shot(t, '390-pulau');
+    await touch(t, 'Level 500');
+    for (int count = levels.last.words.length; count > 0; count--) {
+      await touch(t, 'Roket, $count');
+    }
+    expect(game.p.completed.length, 500);
+    expect(button('Pilih Level'), findsNothing);
+    expect(find.textContaining('Level 501'), findsNothing);
+    expect(find.text('HADIAH LEVEL 500'), findsOneWidget);
+    await shot(t, '390-penyu');
+    await touch(t, 'Lihat album');
+    await shot(t, '390-lengkap');
+    expect(find.text('50 dari 50 kartu pos'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('Ujung Samudra'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'Spin dari server, label harga, animasi dan batal tanpa debit kedua',
     (t) async {
@@ -678,7 +787,8 @@ void main() {
       var actions = 0;
       Json sample() {
         final p = Progress(levels, practice: true)
-          ..diamonds = 100 + actions * 25;
+          ..diamonds = 100 + actions * 25
+          ..coins = actions > 1 ? 3 : 5;
         return {
           'protocol': 1,
           'serverNow': 500000,
@@ -697,7 +807,7 @@ void main() {
               {
                 'amount': value.$2,
                 'kind': value.$1,
-                'weight': [35, 25, 20, 10, 8, 2][index],
+                'weight': [9, 4, 46, 36, 4, 1][index],
               },
           ],
         };
@@ -711,7 +821,7 @@ void main() {
           'state': sample(),
           'index': 1,
           'prize': {'kind': 'diamonds', 'amount': 25},
-          'free': true,
+          'free': actions == 1,
         };
       }, levels);
       await game.act();
@@ -727,17 +837,38 @@ void main() {
       await t.pumpAndSettle();
       expect(actions, 1);
       expect(game.p.diamonds, 125);
+      expect(find.text('Hadiah putaran'), findsOneWidget);
+      expect(find.text('25 Diamond'), findsOneWidget);
+      await shot(t, '806-spin-gift');
+      await touch(t, 'Oke');
+      await shot(t, '806-spend');
       expect(
         t.widget<AnimatedRotation>(find.byType(AnimatedRotation)).turns % 1,
         closeTo(5 / 6, 1e-6),
       );
-      await t.tap(button('Putar dengan 2 Koin K'));
+      await t.tap(button('Gunakan 2 Koin K'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 450));
-      expect(find.textContaining('35%'), findsOneWidget);
+      expect(find.textContaining('46%'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      await shot(t, '806-confirm');
       await t.tap(find.text('Batal'));
       await t.pumpAndSettle();
       expect(actions, 1);
+      expect(game.p.coins, 5);
+      t.view.physicalSize = const Size(320, 568);
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpAndSettle();
+      await touch(t, 'Gunakan 2 Koin K');
+      await shot(t, '806-compact');
+      await touch(t, 'Gunakan 2 Koin K');
+      await t.pump(const Duration(milliseconds: 3500));
+      await t.pumpAndSettle();
+      expect(actions, 2);
+      expect(game.p.coins, 3);
+      expect(game.p.diamonds, 150);
+      await touch(t, 'Oke');
       await touch(t, 'Tutup');
       await t.pumpWidget(const SizedBox());
     },
@@ -764,10 +895,10 @@ void main() {
       await touch(t, 'Hadiah harian');
       expect(find.byKey(const ValueKey('badge-daily-gift')), findsOneWidget);
       await shot(t, '$width-harian');
-      await touch(t, 'Ambil 1 Bantuan');
+      await touch(t, 'Ambil');
       expect(game.p.hints, 4);
       expect(find.byKey(const ValueKey('badge-daily')), findsNothing);
-      expect(button('Ambil 1 Bantuan'), findsNothing);
+      expect(button('Ambil'), findsNothing);
       await touch(t, 'Kembali');
       await touch(t, 'Hadiah harian');
       expect(find.text('Hadiah hari ini sudah diambil'), findsOneWidget);
@@ -876,7 +1007,7 @@ void main() {
       expect(answers, 2263);
       expect(Expedition.collected(game.p), 50);
       expect(game.p.unlocked, 500);
-      expect(game.p.diamonds, 0);
+      expect(game.p.diamonds, 2600);
       await t.pumpWidget(const SizedBox());
     },
     timeout: const Timeout(Duration(minutes: 15)),

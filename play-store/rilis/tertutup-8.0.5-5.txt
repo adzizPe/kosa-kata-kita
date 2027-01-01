@@ -1,0 +1,3 @@
+<id-ID>
+Langsung main tanpa login. Putar roda gratis setiap hari dan ambil hadiah harian dengan satu ketukan. Buka Mahkota dari menu utama untuk melihat paket mingguan dan mengambil hadiah pelanggan. Koin K tersedia di Toko dan Koleksi. Pengaturan kini menampilkan jumlah kunci jawaban. Iklan berhadiah hanya memberikan Bantuan atau Roket.
+</id-ID>

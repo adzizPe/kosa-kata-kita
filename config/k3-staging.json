@@ -1,6 +1,5 @@
 {
   "K3_ORIGIN": "https://k3.azuriumstore.web.id",
-  "K3_OAUTH_SERVER_ID": "236089572123-7b38adpg5uqjlf5jdubgd54lt93prnt5.apps.googleusercontent.com",
-  "K3_ACCOUNT_APPROVED": true,
+  "K3_DEVICE_APPROVED": true,
   "K3_PLAY_APPROVED": true
 }

@@ -11,10 +11,10 @@ nodebin=$(readlink -f "$(command -v node)")
 [[ $nodebin == /usr/bin/node || $nodebin == /usr/local/bin/node ]]
 node --check server.mjs
 node play-check.mjs
-echo 'Ketik AKTIFKAN untuk mengganti layanan K3. Hanya aktifkan hadiah setelah kedua URL SSV tersimpan di AdMob.'
+echo 'Ketik AKTIFKAN untuk mengganti layanan K3. Hanya aktifkan hadiah setelah URL SSV Bantuan dan Roket tersimpan di AdMob.'
 read -rp 'Konfirmasi: ' answer
 [[ $answer == AKTIFKAN ]]
-read -rp 'Kedua URL SSV sudah tersimpan? Ketik YA atau tekan Enter: ' answer
+read -rp 'URL SSV Bantuan dan Roket sudah tersimpan? Ketik YA atau tekan Enter: ' answer
 ads=false
 if [[ $answer == YA ]]; then ads=true; fi
 install -d -m 700 /var/backups/k3
@@ -28,7 +28,7 @@ with sqlite3.connect('file:/var/lib/k3-backend/k3.sqlite?mode=ro',uri=True) as s
     assert dst.execute("pragma quick_check").fetchone()[0]=='ok'
 PY
 install -d -m 755 "$dir" /opt/k3/releases
-release=/opt/k3/releases/804-$stamp
+release=/opt/k3/releases/806-$stamp
 mkdir -m 755 "$release"
 install -m 644 server.mjs billing.mjs play-check.mjs game.mjs api.mjs boards.json levels.json content_version.json kebijakan-privasi.html "$release/"
 cp -R node_modules "$release/"
@@ -58,7 +58,7 @@ for i in {1..15}; do
  if curl -fsS --max-time 2 http://127.0.0.1:3088/health 2>/dev/null | grep -q '"billing":true'; then break; fi
  sleep 1
 done
-curl -fsS --max-time 10 https://k3.azuriumstore.web.id/health | grep -q '"accounts":true,"billing":true,"ads":'$ads
+curl -fsS --max-time 10 https://k3.azuriumstore.web.id/health | grep -q '"accounts":true,"billing":true,"ads":'$ads',"deviceWallet":true,"release":806'
+test "$(curl -sS --max-time 8 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' https://k3.azuriumstore.web.id/api/mpay/auth/device)" = 400
 trap - ERR
 echo "Layanan K3 aktif. SSV=$ads. Cadangan di $backup"
-

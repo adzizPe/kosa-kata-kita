@@ -1,4 +1,10 @@
-# K3 · Satu kali persiapan Google Login dan pembayaran
+# K3 · Aktivasi layanan
+
+**Versi 8.0.6** menggunakan [pembaruan VPS, akun pembayaran, dan pengecekan hadiah](pembaruan-8.0.6.md). Periksa angka 806 di respons status layanan sebelum mendistribusikan AAB.
+
+**Versi 8.0.5** mengikuti [panduan pembaruan tanpa login](pembaruan-8.0.5.md). Gunakan hanya callback Bantuan dan Roket. Tidak perlu mengubah OAuth atau mengunggah kunci baru.
+
+## Arsip langkah untuk 8.0.4
 
 Gunakan proyek Google Cloud **kosa-kata-kita-k3**, paket Android **com.games.k3** dan server **https://k3.azuriumstore.web.id**. Jangan mengubah aplikasi lain. Setelah Tahap 8, langsung ke bagian 5.
 

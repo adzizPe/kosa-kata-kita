@@ -46,7 +46,7 @@ export function createK3({ database, privacy, levels, metadata, services }) {
     <title>Penghapusan data K3</title>
     <style>body{max-width:40rem;margin:8vh auto;padding:1.4rem;background:#061538;color:white;font:17px/1.6 system-ui}a{color:#89e7ff}h1{line-height:1.15}</style>
     <main>Azurium Digital Studio<h1>Penghapusan data Kosa Kata Kita (K3)</h1>
-    <p>Buka Profil dan pilih Hapus akun untuk menghapus progres dan inventori akun. Bukti transaksi terbatas disimpan untuk mencegah klaim ganda. Batalkan langganan secara terpisah di Google Play.</p>
+    <p>Untuk meminta penghapusan data instalasi K3, hubungi kami melalui tautan Penghapusan data di aplikasi atau sertakan nomor pesanan Google Play jika pernah membeli. Untuk akun versi lama, tulis dari email yang digunakan sebelumnya. Bukti transaksi terbatas disimpan untuk mencegah klaim ganda. Batalkan langganan secara terpisah di Google Play.</p>
     <p>Untuk menghapus progres, inventori dan pengaturan lokal, buka Setelan Android, pilih Aplikasi, Kosa Kata Kita (K3), Penyimpanan, lalu Hapus data. Tindakan ini tidak dapat dibatalkan.</p>
     <p>Untuk meminta penghapusan data yang Anda kirim ke studio, hubungi <a href="mailto:azuriumstudio@gmail.com?subject=Penghapusan%20data%20K3">azuriumstudio@gmail.com</a>. Jangan kirim sandi, token atau nomor kartu.</p>
     <a href="/privacy">Kebijakan Privasi</a></main></html>`;
@@ -91,7 +91,7 @@ export function createK3({ database, privacy, levels, metadata, services }) {
               levels: words.length,
               accounts: !!handle,
               billing: !!services?.play,
-              ...(handle ? { ads: services.ads } : {}),
+              ...(handle ? { ads: services.ads, deviceWallet: true, release: 806 } : {}),
             }),
           );
       } catch {

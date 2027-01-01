@@ -1,5 +1,28 @@
 # Kemajuan Kosa Kata Kita (K3)
 
+## 1 Januari 2027 · K3 8.0.6 (6)
+
+- [x] Tampilkan Mahkota berbingkai transparan hanya saat pelanggan aktif. Simpan posisi setelah digeser dan jeda pantulan saat panel terbuka atau animasi dikurangi.
+- [x] Pindahkan pemulihan pembelian ke paket Koin K. Hapus Info dari Profil. Tempatkan kontrol privasi di Pengaturan. Tandai SFX dan Musik yang dinonaktifkan dengan satu garis. Hilangkan garis kemajuan saat permintaan iklan.
+- [x] Gunakan panel hadiah K3 untuk pembelian, hasil spin dan klaim pelanggan. Tampilkan ikon Koin K, harga 2 koin serta peluang hadiah pada konfirmasi putaran tambahan. Penunjuk tidak ikut berputar.
+- [x] Selaraskan hadiah pertama 5 Diamond per level dan 3 Koin K per bab pada Flutter dan server. Batasi klaim Mahkota pada tujuh tanggal WIB per paket mingguan normal tanpa rapel. Pemasang memeriksa paket P1W dan melaporkan harga Indonesia dari Play.
+- [x] Analisis bersih, 44 tes Flutter dan 12 tes backend lulus. Lima tes render dan simulasi paket VPS di memori lulus. Periksa [pratinjau dan panduan pembayaran](pembaruan-8.0.6.md).
+- [x] Buat AAB `play-store/rilis/K3-8.0.6-6.aab` tanpa APK. Struktur, versi, sertifikat unggah, ID aplikasi, unit iklan dan empat produk diperiksa secara lokal. [Hash dan catatan pemeriksaan](../play-store/rilis/verifikasi-8.0.6-6.txt). Sisa ruang C 10,22 GiB dan D 6,77 GiB.
+- [ ] Perbarui VPS melalui [Aktifkan-K3.cmd](../Aktifkan-K3.cmd). Pastikan layanan menunjukkan release 806. Konfirmasi perilaku Google Play dan iklan pada perangkat fisik. Akun penerbit dan penguji lisensi memakai transaksi simulasi. Akses penguji lisensi tidak diubah.
+- [ ] Unggah ke pengujian internal kemudian promosikan ke pengujian tertutup setelah lolos. Verifikasi harga aktual dan perpanjangan di akun pembeli dengan persetujuan pemilik akun.
+
+## 1 Januari 2027 · K3 8.0.5 (5) tanpa login
+
+- [x] Hilangkan pemilihan mode, login dan label tamu di permainan. Gunakan penyimpanan lokal terakhir dan identitas acak per instalasi untuk layanan daring K3. Slot lama tetap tersimpan. Saldo akun Google lama tidak digabung otomatis. Jangan mencopot aplikasi atau menghapus data ketika memperbarui.
+- [x] Rapikan lampu hari 1 dan 5, letakkan tanda merah di sudut kartu yang bisa diambil, gunakan tombol Ambil dan hapus hadiah Diamond dari iklan. Kunci jawaban menampilkan jumlah yang dimiliki dan pengaturan suara memakai label SFX.
+- [x] Naikkan tombol menu, sediakan ruang banner dan tambahkan Mahkota mengambang dengan tanda klaim. Klaim harian pelanggan aktif melalui Mahkota memberi 150 Diamond dan 20 Roket. Toko dan Koleksi menyediakan tombol Beli Koin K. Harga uang nyata mengikuti Google Play.
+- [x] Sediakan satu putaran gratis per hari WIB dengan peluang 46% untuk satu Bantuan dan 36% untuk satu Roket. Putaran tambahan memakai 2 Koin K setelah konfirmasi. Server memeriksa klaim, pembelian dan bonus bab.
+- [x] Perbarui permintaan iklan, percobaan ulang dan informasi diagnostik di Profil. Tiga unit produksi dipakai untuk banner, interstisial dan hadiah Bantuan atau Roket. Tidak ada pemberian Diamond melalui iklan di aplikasi maupun server baru.
+- [x] Analisis Flutter bersih. Seluruh 44 tes Flutter dan 10 tes backend lulus. Pemeriksaan paket pembaruan server dan simulasi layanan di memori lulus. [Pratinjau menu, Mahkota dan spin](konsep/menu-805.png) memakai data simulasi.
+- [x] Buat AAB bertanda tangan `play-store/rilis/K3-8.0.5-5.aab` tanpa membuat APK. Verifikasi paket, versi, sertifikat unggah, izin penagihan dan konfigurasi AdMob. [Catatan pemeriksaan](../play-store/rilis/verifikasi-8.0.5-5.txt) memuat SHA-256 dan peringatan alat.
+- [x] Jalankan [pemasang K3](../Aktifkan-K3.cmd) di komputer operator dan pastikan deviceWallet, billing serta ads aktif. Periksa [panduan dan batasan pemulihan pembelian](pembaruan-8.0.5.md) sebelum menguji.
+- [ ] Uji pembaruan tanpa mencopot versi lama di jalur internal Play, periksa progres, iklan, pembelian uji, pemulihan dan pengembalian dana. Lanjutkan ke jalur tertutup setelah lolos.
+
 ## Pembaruan wajib 8.0.3 (3)
 
 - [x] Periksa ketersediaan pembaruan dengan Play App Update 2.1.0 pada Android. Tampilkan panel K3 dengan satu tombol ketika Play menawarkan versi baru.
