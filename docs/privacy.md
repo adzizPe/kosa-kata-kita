@@ -6,7 +6,7 @@
 
 - K3 menggunakan penyimpanan aktif di HP, termasuk nama, avatar, inventori, hadiah, posisi ikon Mahkota dan preferensi. Penghapusan data aplikasi berisiko menghilangkan progres. K3 tidak menggabungkan data dengan Marendal.
 - Untuk layanan daring, pengenal instalasi dibuat secara acak dan disimpan menggunakan Flutter Secure Storage. K3 mengirim bukti jawaban setelah bab selesai dan menyimpan status bab, transaksi dan jatah hadiah di layanan khusus K3.
-- Akses kebijakan dan pilihan persetujuan iklan jika diwajibkan berada di Pengaturan → Privasi. Pada instalasi yang terhubung, Penghapusan data membuka draf email dengan ID instalasi publik. Pengguna memilih apakah akan mengirimnya. Pencopotan aplikasi tidak membatalkan langganan Google Play.
+- Akses kebijakan dan pilihan persetujuan iklan jika diwajibkan berada di Pengaturan → ikon perisai → Penggunaan data atau Pilihan iklan. Pada instalasi yang terhubung, Penghapusan data membuka draf email dengan ID instalasi publik. Pengguna memilih apakah akan mengirimnya. Pencopotan aplikasi tidak membatalkan langganan Google Play.
 - Billing mengirim token transaksi ke layanan K3. Server membatasi akses ke token, log dan cadangan. AdMob dapat memproses data perangkat, pengenal acak dan kode verifikasi hadiah.
 - Tidak ada rahasia server di source maupun aset. Penanganan error UI tidak menampilkan isi respons atau kredensial. Jangan menyertakan .work, log, key.properties atau keystore dalam distribusi source.
 

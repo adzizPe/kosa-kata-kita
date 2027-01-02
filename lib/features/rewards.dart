@@ -206,7 +206,7 @@ Widget _modalKey(
 );
 
 extension _Rewards on _UniverseState {
-  Future<bool?> _dialog(String title, Widget Function(BuildContext) body) =>
+  Future<bool?> _dialog(String? title, Widget Function(BuildContext) body) =>
       showGeneralDialog<bool>(
         context: context,
         barrierDismissible: true,
@@ -242,15 +242,17 @@ extension _Rewards on _UniverseState {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SizedBox(
-                            height: 34,
-                            child: expeditionText(
-                              title,
-                              size: 24,
-                              weight: FontWeight.w900,
+                          if (title != null) ...[
+                            SizedBox(
+                              height: 34,
+                              child: expeditionText(
+                                title,
+                                size: 24,
+                                weight: FontWeight.w900,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
+                            const SizedBox(height: 12),
+                          ],
                           body(ctx),
                         ],
                       ),
@@ -329,7 +331,7 @@ extension _Rewards on _UniverseState {
   }
 
   Future<bool?> confirmSpin(List prizes) => _dialog(
-    'Putaran tambahan',
+    null,
     (ctx) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -1,0 +1,5 @@
+<id-ID>
+• Tombol pembelian aktif kembali setelah kamu membatalkan pembayaran di Google Play.
+• Konfirmasi Spin Wheel lebih ringkas. Biaya dan peluang hadiah tetap terlihat.
+• Tampilan Pengaturan lebih rapi. Ketuk ikon perisai untuk melihat penggunaan data dan pilihan izin.
+</id-ID>

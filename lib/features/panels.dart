@@ -1,7 +1,7 @@
 part of '../app.dart';
 
 const panelSizes = <String, Size>{
-  'settings': Size(1010, 1441),
+  'settings': Size(1010, 1335),
   'collection': Size(1085, 1449),
   'profile': Size(1079, 1457),
   'spin': Size(1058, 1486),
@@ -157,7 +157,7 @@ extension _Panels on _UniverseState {
       'rockets' => 709.0,
       _ => 690.0,
     };
-    final spacing = panel == 'settings' ? 174.0 : 0.0;
+    final spacing = panel == 'settings' ? 68.0 : 0.0;
     final tail = s.size.height - cut - spacing;
     return Stack(
       children: [
@@ -369,15 +369,13 @@ extension _Panels on _UniverseState {
         ),
       ),
       s.hit(
-        'Privasi',
-        box(308, 1188, 394, 83),
+        'Data dan izin',
+        box(18, 79, 118, 118),
         () {
           fx();
-          _dialog('Privasi', (ctx) => settingsLinks(ctx));
+          _dialog('Data dan izin', settingsLinks);
         },
-        child: Center(
-          child: fitText('Privasi', size: 14, color: const Color(0xff105096)),
-        ),
+        child: const CustomPaint(painter: _DataShield()),
       ),
       control(s, 'Toko', box(53, 624, 905, 181), () => open('shop')),
       control(
@@ -520,10 +518,10 @@ extension _Panels on _UniverseState {
             Uri.parse('https://k3.azuriumstore.web.id/privacy'),
             mode: LaunchMode.externalApplication,
           )) {
-            throw const GameError('Halaman privasi tidak dapat dibuka.');
+            throw const GameError('Halaman tidak dapat dibuka.');
           }
         }),
-        child: const Text('Kebijakan Privasi'),
+        child: const Text('Penggunaan data'),
       ),
       if (game.sync?.device == true)
         TextButton(
@@ -543,12 +541,12 @@ extension _Panels on _UniverseState {
           child: const Text('Penghapusan data'),
         ),
       if (ads.privacyRequired)
-        TextButton(onPressed: ads.privacy, child: const Text('Privasi iklan')),
+        TextButton(onPressed: ads.privacy, child: const Text('Pilihan iklan')),
       TextButton(
         onPressed: () => showLicensePage(
           context: context,
           applicationName: 'Kosa Kata Kita (K3)',
-          applicationVersion: '8.0.6',
+          applicationVersion: '8.0.7',
         ),
         child: const Text('Lisensi'),
       ),
@@ -1104,15 +1102,15 @@ extension _Panels on _UniverseState {
   }
 
   List<Widget> spin(Plane s) {
-    final eco = game.state?['economy'];
+    // Keep the last confirmed wheel visible during the server recheck.
+    final snapshot = game.state ?? (busy || checking ? game.sync?.state : null);
+    final eco = snapshot?['economy'];
     final free = eco?['freeSpin'] == true;
-    final prizes = game.state?['spinRewards'] as List?;
+    final prizes = snapshot?['spinRewards'] as List?;
     final available = prizes != null && wheelMatches(prizes);
     final label = free ? 'Putar Gratis' : 'Gunakan 2 Koin K';
     final status = !available
-        ? (checking
-              ? 'Menyiapkan putaran'
-              : 'Hubungkan internet untuk memutar roda')
+        ? ''
         : free
         ? 'Satu putaran gratis setiap hari'
         : 'Gratis lagi pukul 00.00 WIB';
@@ -1245,4 +1243,58 @@ class ArrowClip extends CustomClipper<Path> {
     ..close();
   @override
   bool shouldReclip(ArrowClip old) => false;
+}
+
+class _DataShield extends CustomPainter {
+  const _DataShield();
+  @override
+  void paint(Canvas c, Size size) {
+    c.save();
+    c.scale(size.width / 48, size.height / 48);
+    const rect = Rect.fromLTWH(0, 0, 48, 48);
+    final paint = Paint();
+    for (final (r, colors) in [
+      (
+        23.0,
+        const [
+          Color(0xfffff8d8),
+          Color(0xffffbf37),
+          Color(0xff94530a),
+          Color(0xffffdf76),
+        ],
+      ),
+      (20.0, const [Color(0xff051637), Color(0xff8bedff)]),
+      (18.5, const [Color(0xff289bff), Color(0xff064cc6), Color(0xff031b83)]),
+    ]) {
+      paint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: colors,
+      ).createShader(rect);
+      c.drawCircle(rect.center, r, paint);
+    }
+    paint.shader = null;
+    final shield = Path()
+      ..moveTo(24, 11)
+      ..lineTo(35, 15)
+      ..lineTo(35, 23)
+      ..quadraticBezierTo(35, 31, 24, 37)
+      ..quadraticBezierTo(13, 31, 13, 23)
+      ..lineTo(13, 15)
+      ..close();
+    c.drawPath(shield, paint..color = Colors.white);
+    c.drawPath(
+      Path()
+        ..moveTo(24, 15)
+        ..lineTo(31.5, 17.7)
+        ..lineTo(31.5, 23)
+        ..quadraticBezierTo(31.5, 29, 24, 33)
+        ..close(),
+      paint..color = const Color(0xff1c66cf),
+    );
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_DataShield oldDelegate) => false;
 }

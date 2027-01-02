@@ -1,0 +1,12 @@
+Kosa Kata Kita (K3) · Azurium Digital Studio
+com.games.k3 · 8.0.7 (7) · minSdk 24 · targetSdk 36
+K3-8.0.7-7.aab · 74979890 byte
+SHA-256 AAB
+AE469AB336AF13457E0FA12622BC6A84D369FDDCDA8312D75E24880E6DDC1867
+SHA-256 sertifikat unggah
+D0:2B:F4:14:1D:49:2E:AD:3C:B8:65:B1:E1:DC:35:B1:BE:3C:42:71:A9:BA:73:C5:28:7B:5A:93:F5:D6:BC:4A
+
+Pemeriksaan lokal pada 1 Januari 2027
+bundletool validate dan jarsigner -verify berhasil. Sertifikat sama dengan sertifikat-upload.pem. Peringatan jarsigner mencakup rantai sertifikat yang ditandatangani sendiri, tanpa stempel waktu, atribut POSIX dan perbedaan pembacaan manifest ZIP lewat JarInputStream. Flutter memberi peringatan versi NDK untuk integration_test yang tidak terdaftar dalam rilis.
+Manifest memuat izin penagihan dan ID aplikasi AdMob. Library arm64-v8a, armeabi-v7a dan x86_64 memuat domain K3, empat produk, periode P1W, tiga ID unit iklan dan label Penggunaan data. Judul Putaran tambahan dan petunjuk Hubungkan internet untuk memutar roda sudah tidak ditemukan.
+Analisis Flutter bersih. Sebanyak 49 tes Flutter dan 12 tes backend lulus. Pembatalan pembayaran disimulasikan. Belum diuji melalui Play Store di HP, belum diunggah dan tidak ada transaksi uang nyata. Lihat docs/pembaruan-8.0.7.md.

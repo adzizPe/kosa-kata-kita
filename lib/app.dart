@@ -52,7 +52,15 @@ class Universe extends StatefulWidget {
   final Game game;
   final bool media;
   final PlayUpdates? updates;
-  const Universe(this.game, this.media, {super.key, this.updates});
+  @visibleForTesting
+  final Billing Function(Game, void Function(String, String?))? billingFactory;
+  const Universe(
+    this.game,
+    this.media, {
+    super.key,
+    this.updates,
+    this.billingFactory,
+  });
   @override
   State<Universe> createState() => _UniverseState();
 }
@@ -108,14 +116,17 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
   Progress get p => game.p;
   Level get level => game.levels[id - 1];
   late final Sound audio = Sound(widget.media);
-  late final Billing billing = Billing(game, (s, sku) {
+  late final Billing billing = (widget.billingFactory ?? Billing.new)(game, (
+    s,
+    sku,
+  ) {
     if (!mounted) return;
     external = false;
     updateAudio();
     refresh();
     scheduleCrownCheck();
     if (sku == null) {
-      notice(s);
+      if (s.isNotEmpty) notice(s);
       return;
     }
     final (kind, label) = switch (sku) {
@@ -209,6 +220,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.billingFactory != null) billing.bind();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (updates != null) {
@@ -279,7 +291,7 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
       }
     } catch (e) {
       debugPrint('K3 layanan: ${e.runtimeType}');
-      if (['spin', 'crown', 'packs', 'adfree', 'diamonds'].contains(panel)) {
+      if (['crown', 'packs', 'adfree', 'diamonds'].contains(panel)) {
         notice('Periksa koneksi internet dan Google Play, lalu coba lagi.');
       }
     } finally {
@@ -346,18 +358,19 @@ class _UniverseState extends State<Universe> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     lifecycle++;
     foreground = state == AppLifecycleState.resumed;
+    final fromCheckout = billing.lifecycle(foreground);
     if (foreground) unawaited(checkUpdate());
     if (foreground) {
       loadReminder();
       if (widget.media && !ads.ready) ads.setup();
-      if (!external && !busy) unawaited(checkServices());
+      if (!fromCheckout && !external && !busy) unawaited(checkServices());
     }
     if (!foreground) {
       wheelKey++;
       adDue = false;
     }
-    if (foreground && !game.online) refreshDaily();
-    if (foreground && game.online && !busy && !external) {
+    if (foreground && !game.online && !fromCheckout) refreshDaily();
+    if (foreground && game.online && !fromCheckout && !busy && !external) {
       guard(() async {
         await game.act();
         if (mounted) scheduleMidnight();

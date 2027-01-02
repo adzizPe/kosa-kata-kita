@@ -101,11 +101,11 @@ Future<void> shot(WidgetTester t, String id) async {
     if (id == '390-bab50') {
       await expeditionPreview(dir, ['bab2', 'bab50', 'harian'], 'bab-harian');
     }
-    if (id == '806-confirm') {
+    if (id == '807-confirm') {
       await expeditionPreview(
         dir,
-        ['806-spend', '806-confirm', '806-spin-gift'],
-        'spin-806',
+        ['806-spend', '807-confirm', '806-spin-gift'],
+        'spin-807',
         prefix: '',
       );
     }
@@ -150,29 +150,31 @@ Future<void> expeditionPreview(
   picture.dispose();
 }
 
+Future<void> loadPreviewFonts() async {
+  if (capture) {
+    for (final family in ['Roboto', 'Ahem']) {
+      final loader = FontLoader(family);
+      for (final file in ['segoeui', 'segoeuib']) {
+        loader.addFont(
+          Future.value(
+            ByteData.sublistView(
+              File('C:/Windows/Fonts/$file.ttf').readAsBytesSync(),
+            ),
+          ),
+        );
+      }
+      await loader.load();
+    }
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final levels = Level.load(File('assets/data/levels.json').readAsStringSync());
-  setUpAll(() async {
-    if (capture) {
-      for (final family in ['Roboto', 'Ahem']) {
-        final loader = FontLoader(family);
-        for (final file in ['segoeui', 'segoeuib']) {
-          loader.addFont(
-            Future.value(
-              ByteData.sublistView(
-                File('C:/Windows/Fonts/$file.ttf').readAsBytesSync(),
-              ),
-            ),
-          );
-        }
-        await loader.load();
-      }
-      final icons = FontLoader('MaterialIcons')
-        ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-      await icons.load();
-    }
-  });
+  setUpAll(loadPreviewFonts);
   testWidgets(
     'Pembaruan wajib mengikuti ketersediaan Play dan tidak bisa ditutup',
     (t) async {
@@ -391,7 +393,11 @@ void main() {
         await shot(t, '$prefix-koleksi');
         await touch(t, 'Tutup');
         await touch(t, 'Pengaturan');
+        expect(find.text('Privasi'), findsNothing);
         await shot(t, '$prefix-settings');
+        await touch(t, 'Data dan izin');
+        expect(find.text('Penggunaan data'), findsOneWidget);
+        await touch(t, 'Tutup');
         await touch(t, 'SFX aktif');
         expect(game.sound, false);
         expect(button('SFX mati'), findsOneWidget);
@@ -851,7 +857,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 450));
       expect(find.textContaining('46%'), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing);
-      await shot(t, '806-confirm');
+      expect(find.textContaining('Putaran tambahan'), findsNothing);
+      expect(find.textContaining('Hubungkan internet'), findsNothing);
+      await shot(t, '807-confirm');
       await t.tap(find.text('Batal'));
       await t.pumpAndSettle();
       expect(actions, 1);

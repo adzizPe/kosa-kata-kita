@@ -1,8 +1,8 @@
 # Distribusi dan verifikasi Android
 
-## 8.0.6 (6) · com.games.k3
+## 8.0.7 (7) · com.games.k3
 
-Ikuti [urutan pemasangan 8.0.6](pembaruan-8.0.6.md). Berkas Android untuk pengujian berada di `play-store/rilis/K3-8.0.6-6.aab`. Jalankan tes sebelum membuat AAB. Muat `tool/env.ps1` dan tetapkan `$env:ORG_GRADLE_PROJECT_K3_RELEASE_VERIFIED="true"` khusus proses PowerShell setelah pemeriksaan. Gunakan `flutter build appbundle --release --dart-define-from-file=config/k3-staging.json`. Konfigurasi ini menunjuk ke server khusus K3 dan mengaktifkan integrasi Google Play. Jangan menjalankan tes yang meregenerasi pendaftaran plugin saat proses rilis berlangsung.
+Ikuti [pemeriksaan versi 8.0.7](pembaruan-8.0.7.md). Berkas Android untuk pengujian berada di `play-store/rilis/K3-8.0.7-7.aab`. Jalankan tes sebelum membuat AAB. Muat `tool/env.ps1` dan tetapkan `$env:ORG_GRADLE_PROJECT_K3_RELEASE_VERIFIED="true"` khusus proses PowerShell setelah pemeriksaan. Gunakan `flutter build appbundle --release --dart-define-from-file=config/k3-staging.json`. Konfigurasi ini menunjuk ke server khusus K3 dan mengaktifkan integrasi Google Play. Jangan menjalankan tes yang meregenerasi pendaftaran plugin saat proses rilis berlangsung.
 
 ## Pembaruan wajib
 

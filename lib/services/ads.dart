@@ -135,7 +135,7 @@ class Ads {
         if (!_requesting) {
           _later(
             error == null
-                ? 'Periksa privasi iklan'
+                ? 'Periksa pilihan iklan'
                 : 'Persetujuan iklan tertunda ($error)',
           );
         }

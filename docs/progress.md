@@ -1,5 +1,13 @@
 # Kemajuan Kosa Kata Kita (K3)
 
+## 1 Januari 2027 · K3 8.0.7 (7)
+
+- [x] Tangani pembatalan Google Play dengan dan tanpa ID produk. Jika hasil tidak tiba saat aplikasi aktif kembali, periksa pesanan sebelum mengaktifkan tombol. Hanya backend yang mengesahkan pembelian.
+- [x] Rapikan Pengaturan dengan ikon perisai untuk akses data. Hapus judul tambahan dan pesan koneksi sementara di roda. Pertahankan peluang, harga dan konfirmasi sebelum saldo dipotong.
+- [x] Analisis Flutter bersih. Lulus 49 tes Flutter dan 12 tes backend. Simulasi mencakup 12 pembatalan pada empat produk, pesanan terlambat, transaksi tertunda dan kesalahan Google Play. Lihat [pratinjau dan pengujian](pembaruan-8.0.7.md).
+- [x] Buat AAB `play-store/rilis/K3-8.0.7-7.aab` tanpa APK. [Hasil verifikasi](../play-store/rilis/verifikasi-8.0.7-7.txt) meliputi struktur, versi, sertifikat unggah, fitur penagihan dan tiga arsitektur Android. Sisa ruang C 10,29 GiB dan D 6,52 GiB.
+- [ ] Konfirmasi perilaku Google Play di perangkat fisik melalui pengujian internal sebelum promosi ke pengujian tertutup. Layanan 806 tetap kompatibel.
+
 ## 1 Januari 2027 · K3 8.0.6 (6)
 
 - [x] Tampilkan Mahkota berbingkai transparan hanya saat pelanggan aktif. Simpan posisi setelah digeser dan jeda pantulan saat panel terbuka atau animasi dikurangi.
